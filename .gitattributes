@@ -1,0 +1,12 @@
+# Normalize line endings: LF in the repository and in the working copy,
+# so files are identical on Windows, in CI (Linux) and on Vercel.
+* text=auto eol=lf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary

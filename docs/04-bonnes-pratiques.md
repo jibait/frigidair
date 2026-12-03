@@ -1,0 +1,237 @@
+# Bonnes pratiques de développement : Frigid'air
+
+| | |
+|---|---|
+| Version | v1 |
+| Date | 3 décembre 2026 |
+| Statut | Validé |
+
+Ce document fixe **comment** l'appli est développée, testée et livrée. Il s'appuie sur le
+[cahier des charges](01-cahier-des-charges.md) et les [choix techniques](03-choix-techniques.md).
+
+---
+
+## 1. Rôles
+
+- **Claude** écrit le code, les tests et la documentation. Chaque fonctionnalité fait
+  l'objet d'une branche et d'une demande de fusion (pull request, « PR »).
+- **Le propriétaire du projet** teste chaque fonctionnalité sur son adresse d'aperçu et
+  donne son accord avant la mise en production. Il ne relit pas le code au quotidien,
+  mais doit pouvoir s'y plonger si quelque chose tourne mal : **le code est écrit pour
+  être compris par un développeur expérimenté qui ne l'a pas écrit**.
+- **Les vérifications automatiques** (§6) sont le premier garde-fou : une PR dont une
+  vérification échoue ne peut pas être fusionnée.
+
+## 2. Architecture du code et séparation des responsabilités
+
+```
+app/                      Interface (Vue)
+  pages/                  Un fichier = un écran. Assemble des composants, ne calcule rien.
+  components/             Affichage. Aucun appel réseau direct.
+  composables/            État de l'interface et appels à l'API de l'appli (useLots, useScanner…).
+shared/
+  domain/                 Règles métier pures, sans dépendance : date effective, fusion et
+                          scission de lots, niveaux d'urgence, statistiques.
+  schemas/                Schémas Zod et types partagés entre interface et serveur.
+server/
+  api/                    Routes HTTP : session, validation des entrées, appel d'un service,
+                          réponse. Rien d'autre.
+  services/               Cas d'usage (addLot, withdrawLot, cookRecipe…) : orchestrent le
+                          domaine, les dépôts et les intégrations.
+  repositories/           SEUL endroit qui lit ou écrit en base (Drizzle).
+  integrations/           Un client par service extérieur (Open Food Facts, Spoonacular,
+                          DeepL, Brevo, Web Push), chacun derrière une interface.
+  db/                     Schéma de la base et migrations.
+tests/
+  unit/  integration/  e2e/
+```
+
+Règles :
+
+1. **Dépendances à sens unique** : `api` → `services` → `domain`, `repositories`,
+   `integrations`. Le domaine ne dépend de rien ; aucun module n'importe une couche
+   au-dessus de la sienne.
+2. **Pas de logique métier** dans les composants Vue ni dans les routes HTTP : elle vit
+   dans `shared/domain` (règles pures) ou `server/services` (cas d'usage).
+3. **Isolation des foyers** : toute fonction de `repositories` qui touche aux données d'un
+   foyer prend `householdId` en paramètre obligatoire. Cet identifiant vient toujours de la
+   session côté serveur, jamais d'un paramètre envoyé par le navigateur.
+4. **Services extérieurs remplaçables** : chaque intégration expose une interface ; les
+   tests utilisent une fausse implémentation, sans appel réseau.
+5. **Erreurs** : erreurs métier typées (`NotFoundError`, `QuotaExceededError`…), converties
+   en réponses HTTP à un seul endroit. Les messages affichés suivent le ton de la charte.
+6. **Configuration** : variables d'environnement lues via la configuration de Nuxt et
+   validées au démarrage ; l'appli refuse de démarrer s'il en manque une.
+7. **Taille** : une fonction fait une chose ; un fichier qui dépasse 300 lignes est à
+   découper.
+
+## 3. Conventions de code
+
+- **TypeScript strict**, pas de `any` (sauf exception justifiée en commentaire).
+- **Anglais** pour le code, les noms de tables et de colonnes, et les messages de commit.
+  Base de données en `snake_case`, TypeScript en `camelCase`, composants en `PascalCase`.
+- **Français** pour tous les textes de l'interface, centralisés dans un fichier de
+  traduction (`i18n/locales/fr.json`), même s'il n'y a qu'une langue.
+- **Style** : ESLint avec la configuration officielle de Nuxt, règles de mise en forme
+  incluses ; appliqué automatiquement, sans débat de style.
+- **Interface** : uniquement les tokens de la charte graphique (variables CSS), jamais de
+  couleur ni de taille en dur ; composants Nuxt UI thémés.
+
+### Glossaire français → anglais
+
+| Cahier des charges | Code |
+|---|---|
+| Foyer | `household` |
+| Lot | `lot` |
+| Emplacement (réfrigéré, congélateur, ambiant) | `location` (`fridge`, `freezer`, `pantry`) |
+| Catalogue commun, fiche produit | `products`, `product` |
+| Date imprimée | `printedDate` |
+| Type de date : DLC, DDM, estimée | `dateKind` : `use_by`, `best_before`, `estimated` |
+| État : fermé, ouvert, congelé, décongelé | `state` : `sealed`, `opened`, `frozen`, `thawed` |
+| Date effective | `effectiveDate` |
+| Niveau d'urgence : rouge, orange, vert, à vérifier | `urgency` : `urgent`, `soon`, `fresh`, `check` |
+| Retrait, motif : consommé, jeté, autre | `withdrawal`, `reason` : `consumed`, `discarded`, `other` |
+| Mouvement | `movement` |
+| Durées de conservation | `shelfLifeRules` |
+
+## 4. Commentaires et documentation
+
+**Un commentaire explique pourquoi, pas ce que fait le code.**
+
+Obligatoire :
+
+- un bloc de documentation (JSDoc) sur chaque fonction exportée de `shared/domain`,
+  `server/services` et `server/integrations` : rôle, paramètres, valeur rendue, erreurs
+  possibles ;
+- la **référence à l'exigence** du cahier des charges qu'implémente une règle métier
+  (`@see CDC F6`, `@see CDC F12.3`), pour retrouver le pourquoi en un clic ;
+- un commentaire sur tout choix non évident, contournement (avec lien vers la source du
+  problème) ou limite connue (quota, comportement d'un navigateur).
+
+Interdit : commentaires qui paraphrasent le code, code mort laissé en commentaire,
+`TODO` sans explication ni suite prévue.
+
+Documentation tenue à jour :
+
+- `README.md` : présentation, installation, commandes, variables d'environnement ;
+- `docs/adr/` : une fiche par décision d'architecture (contexte, décision, conséquences),
+  par exemple « 0001 : Neon plutôt que Supabase » ;
+- la description de chaque PR (§5).
+
+## 5. Git et flux de livraison
+
+- **`main` est protégée** : toujours déployable, mise en production automatiquement par
+  Vercel. Aucun envoi direct : uniquement des fusions de PR, vérifications au vert.
+- **Une branche par sujet** : `feat/barcode-scan`, `fix/thawed-expiry`, `docs/…`, `chore/…`.
+- **Commits** au format Conventional Commits, en anglais, petits et cohérents :
+  `feat(stock): split lot when opening part of it`.
+- **PR courte** (idéalement moins de 400 lignes modifiées). Description **en français**,
+  écrite pour le propriétaire :
+  - ce qui change pour l'utilisateur et les exigences couvertes (F4.5…) ;
+  - **comment tester sur l'aperçu**, étape par étape ;
+  - captures d'écran, risques, points d'attention.
+- **Relecture** : Claude relit sa propre PR (revue de code automatisée) avant de la
+  proposer, puis le propriétaire teste sur l'aperçu et donne son accord.
+- **Aperçu** : chaque PR a son adresse Vercel et, si possible, sa propre branche de base
+  Neon avec des données de test (intégration Neon de Vercel, à confirmer à la mise en place).
+- **Fusion** en « squash » : un commit par fonctionnalité sur `main`.
+- **Versions** : un tag à chaque étape marquante (`v0.1.0` pour le stock, etc.), avec des
+  notes de version en français.
+
+## 6. Pipeline de vérifications
+
+Exécuté par GitHub Actions sur chaque PR et sur `main`. Toutes les étapes sont
+bloquantes, sauf mention contraire.
+
+| # | Étape | Outil | Rôle |
+|---|---|---|---|
+| 1 | Installation | pnpm, fichier de verrouillage figé | Mêmes versions partout |
+| 2 | Lint | ESLint | Style et erreurs courantes |
+| 3 | Types | `nuxi typecheck` | Erreurs de types dans tout le projet |
+| 4 | Tests unitaires | Vitest + couverture | Règles métier ; seuils de couverture (§7) |
+| 5 | Tests d'intégration | Vitest + PostgreSQL en conteneur | Services et base réelle, isolation des foyers |
+| 6 | Construction | `nuxi build` | L'appli se construit |
+| 7 | Tests de bout en bout et de régression | Playwright, écran de téléphone, contrôle d'accessibilité (axe) | Les parcours du cahier des charges fonctionnent |
+| 8 | Secrets | gitleaks | Aucune clé ni mot de passe dans le code |
+| 9 | Vulnérabilités | `pnpm audit` | Bloquant pour les failles graves et critiques seulement |
+
+Aucun appel réel aux services extérieurs dans la pipeline : ils sont remplacés par des
+réponses enregistrées.
+
+## 7. Stratégie de tests
+
+| Niveau | Quoi | Objectif |
+|---|---|---|
+| **Unitaire** (Vitest) | `shared/domain` : chaque ligne du tableau de la date effective (F6) et ses cas limites (DLC dépassée, recongélation, DDM, changement d'heure), fusion et scission de lots (F4), niveaux d'urgence et seuils (F7), choix du lot le plus proche de sa date (F12.3), statistiques (F9) | 100 % des branches du domaine |
+| **Intégration** (Vitest + PostgreSQL) | Dépôts et services : isolation des foyers, retrait et mouvements, « Annuler » (F11), « J'ai cuisiné » (F10), cache des recettes et traductions | 80 % des lignes des services |
+| **Composants** (Vitest + `@nuxt/test-utils`) | Seulement les composants qui portent de la logique : formulaires, badge d'urgence | Au cas par cas |
+| **Bout en bout / régression** (Playwright) | **Un scénario par critère d'acceptation** du cahier des charges (§9), sur un écran de téléphone | Tous les critères couverts |
+
+Règles :
+
+- **Non-régression** : toute correction de bug commence par un test qui reproduit le bug
+  (il échoue), puis la correction (il passe). Ce test reste dans la suite.
+- **Tests déterministes** : la date du jour est injectée (horloge simulée), aucun appel
+  réseau réel, données de test créées par des fonctions dédiées, jamais de données
+  personnelles réelles.
+- La caméra est contournée dans les tests de bout en bout par la saisie manuelle du code
+  (F2.9).
+
+## 8. Base de données et environnements
+
+| Environnement | Base | Déploiement |
+|---|---|---|
+| Local | PostgreSQL dans Docker (déjà installé sur le PC) | `pnpm dev` |
+| Tests (pipeline) | PostgreSQL en conteneur, recréée à chaque exécution | GitHub Actions |
+| Aperçu | Branche Neon dédiée à la PR | Vercel, automatique pour chaque PR |
+| Production | Branche principale de Neon | Vercel, automatique à la fusion dans `main` |
+
+- Le schéma est décrit dans `server/db/schema.ts` ; les **migrations** sont générées par
+  `drizzle-kit`, versionnées et relues dans la PR. Aucune modification manuelle de la
+  base de production.
+- Migrations **rétrocompatibles** : on ajoute avant de supprimer, pour qu'une version
+  déployée ne casse jamais avec le schéma suivant.
+- Migrations appliquées automatiquement avant chaque mise en production.
+- **Sauvegarde** (exigence du cahier des charges) : export complet hebdomadaire de la
+  base par GitHub Actions, chiffré, conservé 90 jours, en plus de l'historique de Neon.
+
+## 9. Secrets et configuration
+
+- `.env` jamais commité ; un `.env.example` documente chaque variable.
+- Secrets de production et d'aperçu dans Vercel, secrets de la pipeline dans GitHub.
+- Clés différentes en développement et en production.
+- Une clé exposée par erreur est révoquée et remplacée immédiatement.
+- Les comptes et clés des services sont créés et saisis par le propriétaire, jamais par
+  Claude.
+
+## 10. Dépendances
+
+- Fichier de verrouillage commité, versions exactes.
+- **Mises à jour** proposées chaque semaine par Dependabot, regroupées, testées par la
+  pipeline comme toute PR.
+- **Délai de prudence** : une nouvelle version d'une dépendance n'est adoptée qu'une
+  semaine après sa publication (réglage `minimumReleaseAge` de pnpm), pour se protéger
+  des paquets piégés.
+- Toute nouvelle dépendance est justifiée dans la PR : utilité, taille, maintenance,
+  licence compatible, et respect des contraintes (pas de Google, gratuit).
+
+## 11. Définition de « terminé »
+
+Une PR n'est proposée que si :
+
+- [ ] elle répond à une ou plusieurs exigences du cahier des charges, citées ;
+- [ ] les tests correspondants sont écrits et la pipeline est au vert ;
+- [ ] le code respecte l'architecture (§2) et les règles de commentaires (§4) ;
+- [ ] les écrans utilisent les tokens et le ton de la charte, et sont accessibles
+      (clavier, contrastes, libellés) sur un écran de téléphone ;
+- [ ] les migrations éventuelles sont rétrocompatibles ;
+- [ ] la documentation est à jour (README, fiche de décision si besoin) ;
+- [ ] la description explique comment tester sur l'aperçu.
+
+Elle est fusionnée quand le propriétaire l'a testée sur l'aperçu et l'a approuvée.
+
+## 12. Historique
+
+| Version | Date | Changements |
+|---|---|---|
+| v1 | 3 décembre 2026 | Première rédaction, d'après les choix du propriétaire : il teste et peut lire le code, branche + aperçu + pipeline de tests, code en anglais, tests ciblés. Validé le jour même. |
