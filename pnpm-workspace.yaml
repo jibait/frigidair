@@ -1,0 +1,48 @@
+# pnpm settings for the project (docs/04-bonnes-pratiques.md §10).
+
+# Only install package versions published at least 7 days ago (in minutes),
+# to stay clear of compromised releases that are usually pulled within days.
+minimumReleaseAge: 10080
+
+# Record exact versions in package.json; the lockfile pins the rest.
+saveExact: true
+
+# Install scripts of dependencies are blocked unless listed here: they run
+# arbitrary code on the machine, a common supply chain attack vector.
+# Review each new entry in the pull request that adds it.
+allowBuilds:
+  # Its script only checks the native binary, which pnpm already installs
+  # through the platform-specific optional dependency (@esbuild/<platform>).
+  esbuild: false
+
+# Advisories that `pnpm audit` (run in CI) must not block on. Each entry needs
+# a reason and a date to look at it again; never ignore a whole severity level.
+auditConfig:
+  ignoreGhsas:
+    # tar < 8, archive extraction flaws (path escape, memory exhaustion...).
+    # Path: nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp > tar.
+    # Build-time only: @vercel/nft uses node-pre-gyp to locate native binaries
+    # while tracing files, never to extract an archive, and tar is not in the
+    # deployed bundle (.output/server/node_modules). The fix, tar 8, came out
+    # on 2026-11-28: still inside the 7-day delay above, and
+    # @mapbox/node-pre-gyp 2.0.3 only accepts tar ^7.
+    # Revisit from 2026-12-07: drop these lines once a Nuxt / nitropack /
+    # node-pre-gyp update brings tar >= 8.0.2, or try an override to it.
+    - GHSA-25mm-r35j-6hgm
+    - GHSA-3wwj-8j6r-q339
+    - GHSA-4pf9-5fpx-xmr6
+    - GHSA-6wwr-g865-f46r
+    - GHSA-72fp-85cc-g945
+    - GHSA-7c32-79xj-j3jp
+    - GHSA-98v3-7xjr-fg83
+    - GHSA-9hmx-4f52-v64x
+    - GHSA-ffhw-4r4q-5cwv
+    - GHSA-gvrf-jx37-rjv5
+    - GHSA-hqgx-p3r3-2cfg
+    - GHSA-jmj2-9c5q-vw73
+    - GHSA-mhqm-9wj8-w7r4
+    - GHSA-mpg7-vg3p-wc3m
+    - GHSA-qv2w-fc3h-pm27
+    - GHSA-rgjp-p5j7-w36x
+    - GHSA-wpwg-r92p-fjjh
+    - GHSA-xm6h-2993-3ch9

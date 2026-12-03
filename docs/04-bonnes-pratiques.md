@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | v1 |
+| Version | v1.1 |
 | Date | 3 décembre 2026 |
 | Statut | Validé |
 
@@ -212,6 +212,14 @@ Règles :
 - **Délai de prudence** : une nouvelle version d'une dépendance n'est adoptée qu'une
   semaine après sa publication (réglage `minimumReleaseAge` de pnpm), pour se protéger
   des paquets piégés.
+- **Scripts d'installation bloqués** : une dépendance ne peut exécuter de script à
+  l'installation que si elle est autorisée dans `pnpm-workspace.yaml` (`allowBuilds`),
+  avec la raison en commentaire.
+- **Exceptions à l'audit** : une faille grave qui ne peut pas être corrigée tout de suite
+  et ne touche pas l'appli déployée (outil de construction, par exemple) peut être
+  ignorée, avis par avis, dans `pnpm-workspace.yaml` (`auditConfig.ignoreGhsas`), avec le
+  chemin de la dépendance, la raison et une date de réexamen. Jamais de niveau de
+  gravité ignoré en bloc.
 - Toute nouvelle dépendance est justifiée dans la PR : utilité, taille, maintenance,
   licence compatible, et respect des contraintes (pas de Google, gratuit).
 
@@ -235,3 +243,4 @@ Elle est fusionnée quand le propriétaire l'a testée sur l'aperçu et l'a appr
 | Version | Date | Changements |
 |---|---|---|
 | v1 | 3 décembre 2026 | Première rédaction, d'après les choix du propriétaire : il teste et peut lire le code, branche + aperçu + pipeline de tests, code en anglais, tests ciblés. Validé le jour même. |
+| v1.1 | 3 décembre 2026 | Initialisation du projet : scripts d'installation bloqués sauf autorisation, règle des exceptions à l'audit (§10). |

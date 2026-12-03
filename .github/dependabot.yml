@@ -1,0 +1,46 @@
+# Weekly dependency updates, as pull requests that go through CI like any other.
+# Policy: docs/04-bonnes-pratiques.md §10.
+version: 2
+updates:
+  - package-ecosystem: npm # also covers pnpm (pnpm-lock.yaml)
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    # Wait 7 days after a release before proposing it: most compromised or
+    # broken releases are spotted and pulled within that time. Same delay as
+    # minimumReleaseAge in pnpm-workspace.yaml.
+    cooldown:
+      default-days: 7
+    # One pull request for all minor and patch updates; majors stay separate
+    # because they may need code changes.
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # TypeScript 7 (native compiler) is not supported yet by vue-tsc (Volar)
+      # nor typescript-eslint, whose peer ranges stop below 6.1. Remove this
+      # once both accept it.
+      - dependency-name: typescript
+        versions: [">=6.1.0"]
+    commit-message:
+      prefix: chore
+      include: scope
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci

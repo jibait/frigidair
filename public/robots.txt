@@ -1,0 +1,3 @@
+# Private household app: keep every page out of search engines.
+User-agent: *
+Disallow: /
