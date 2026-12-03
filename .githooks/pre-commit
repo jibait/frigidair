@@ -1,0 +1,11 @@
+#!/bin/sh
+# Refuses the commit if the project contains a secret (API key, token, private
+# key...). The repository is public: a secret must be stopped before it is
+# committed, removing it afterwards is too late. See docs/04-bonnes-pratiques.md §6.
+#
+# Enabled by `pnpm install` (scripts/install-git-hooks.mjs). Files ignored by
+# .gitignore, such as .env, are not scanned since they are never committed.
+#
+# False positive: mark the line with a `secretlint-disable-line` comment and
+# explain why in the pull request.
+pnpm secrets

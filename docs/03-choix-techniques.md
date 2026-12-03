@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | v1.1 |
+| Version | v1.2 |
 | Date | 3 décembre 2026 |
 | Statut | Validé |
 
@@ -39,12 +39,15 @@ sans utilisation**.
 | Appli installable (PWA) | Module **`@vite-pwa/nuxt`** | Manifeste, icône d'écran d'accueil, service worker, mises à jour. |
 | Lecture des codes-barres | **`barcode-detector`** (lecteur intégré du navigateur, sinon moteur ZXing en WebAssembly) | Gratuit et local : rien n'est envoyé à un service extérieur. Rapide sur Android, fonctionne sur iPhone. |
 | Notifications push | **Web Push** standard (clés VAPID), bibliothèque `web-push` côté serveur | Standard du web, sans service tiers à abonnement (OneSignal, Firebase écartés). Voir le risque T2. |
-| Déclencheur horaire des notifications | **GitHub Actions** planifié **toutes les heures**, qui appelle une route de l'appli protégée par un secret | Chaque utilisateur choisit son heure de notification (F7.6) : il faut un passage par heure. Les tâches planifiées de Vercel Hobby sont limitées à une par jour. Alternative : cron-job.org (service allemand gratuit). |
+| Déclencheur horaire des notifications | **cron-job.org** (service allemand gratuit) appelle **toutes les heures** une route de l'appli protégée par un secret, transmis dans un en-tête | Chaque utilisateur choisit son heure de notification (F7.6) : il faut un passage par heure. Les tâches planifiées de Vercel Hobby sont limitées à une par jour. GitHub Actions écarté : inutilisable sur le compte (T6). La route doit répondre en moins de 30 secondes. |
 | E-mails (vérification, mot de passe oublié) | **Brevo**, offre gratuite (300 e-mails/jour) | Entreprise française, données en Europe. Voir le risque T3. |
 | Validation des données | **Zod** | Vérifie chaque saisie et chaque réponse d'API extérieure avant de l'utiliser. |
 | Dates | **date-fns** (format français), fuseau **Europe/Paris** ; dates de péremption stockées sans heure | « Aujourd'hui » et « J-1 » calculés à l'heure de Paris, sans décalage de fuseau. |
 | Photos des fiches créées à la main | **Vercel Blob**, photos réduites dans le navigateur avant envoi | Stockage intégré à l'hébergeur. Quota gratuit à confirmer à la mise en place. |
-| Code source | **GitHub**, dépôt privé ; déploiement automatique sur Vercel | Détaillé dans les bonnes pratiques (étape 4). |
+| Code source | **GitHub**, dépôt **public**, utilisé seulement pour héberger le code, les PR et Dependabot ; **GitHub Actions désactivé** (T6) ; déploiement automatique sur Vercel | Alternatives étudiées et écartées : Codeberg (ses conditions d'utilisation excluent depuis juillet 2026 les projets écrits majoritairement par une IA), GitLab.com (hébergé chez Google Cloud), Bitbucket (50 minutes de CI par mois), forge auto-hébergée (machine et maintenance). Rester sur GitHub reste réversible : l'historique Git se déménage en une commande. |
+| Vérifications | **En local uniquement** : une commande, `pnpm verify` (lint, types, tests, secrets, audit, construction), lancée avant chaque PR ; Vercel se contente de construire et de déployer | Choix du propriétaire. Remplace la pipeline GitHub Actions. Détaillé dans les bonnes pratiques §6. |
+| Tests d'intégration | **PGlite** (PostgreSQL compilé en WebAssembly, exécuté dans le processus de test) avec Drizzle | Une vraie base PostgreSQL sans Docker ni serveur à lancer : les tests tournent sur le poste avec une simple commande. |
+| Détection de secrets | **secretlint**, lancé avant chaque commit (crochet Git) et dans `pnpm verify` | Dépôt public : une clé doit être arrêtée **avant** le commit, pas après. Remplace gitleaks, qui tournait dans GitHub Actions. |
 
 ## 3. Architecture
 
@@ -60,7 +63,7 @@ Téléphone : appli Nuxt installée (PWA)
               ├─ Brevo             (e-mails de compte)
               └─ web-push  → service push du navigateur → notification sur le téléphone
 
-GitHub Actions, toutes les heures ─► /api/cron/notifications (secret partagé)
+cron-job.org, toutes les heures ─► /api/cron/notifications (secret partagé)
 ```
 
 Les clés de Spoonacular, DeepL, Brevo et les clés VAPID ne quittent jamais le serveur.
@@ -94,7 +97,9 @@ fonction indépendante, couverte par des tests automatiques.
   du stock du premier ».
 - Mots de passe hachés (scrypt, par défaut dans Better Auth) ; tentatives de connexion
   limitées.
-- Secrets dans les variables d'environnement de Vercel et de GitHub, jamais dans le code.
+- Secrets dans les variables d'environnement de Vercel (et, pour le secret du
+  déclencheur, dans cron-job.org), jamais dans le code ; secretlint bloque un commit qui
+  en contiendrait un.
 - En-têtes de sécurité HTTP (dont la politique de contenu) via le module `nuxt-security`.
 
 ## 6. Quotas et coûts
@@ -108,18 +113,18 @@ Offres gratuites, vérifiées le 3 décembre 2026 (sources en fin de document).
 | Spoonacular Free | **50 ou 150 points par jour** selon les sources ; une recherche coûte environ 1 à 1,5 point, un détail de recette 1 point | Oui avec le cache, même à 50 points ; quota exact à confirmer à l'inscription |
 | DeepL API Free | 500 000 caractères par mois ; au-delà, la traduction s'arrête sans facturation | Oui avec le cache (150 à 200 recettes par mois) |
 | Brevo Free | 300 e-mails par jour | Oui |
-| GitHub | Dépôt privé ; 2 000 minutes d'Actions par mois | Oui : un passage par heure dure quelques secondes |
+| GitHub Free | Dépôt public, PR, Dependabot ; Actions non utilisé (T6) | Oui |
+| cron-job.org | Gratuit ; intervalle minimal d'une minute ; réponse attendue en moins de 30 secondes environ | Oui : un appel par heure, plus un par semaine pour la sauvegarde |
 | Open Food Facts | Gratuit, sans clé ; l'appli doit s'identifier (nom et contact) | Oui |
 
 **Total : 0 € par mois**, sans nom de domaine pour l'instant (voir T3).
 
 ## 7. Environnement de développement
 
-- **Node.js** en version LTS, même version majeure en local et sur Vercel (à installer :
-  absent du PC pour l'instant).
-- **pnpm** comme gestionnaire de paquets.
+- **Node.js** 26, même version majeure en local et sur Vercel.
+- **pnpm** 12 comme gestionnaire de paquets.
 - **VS Code** avec l'extension officielle Vue.
-- **Git** (déjà installé) et un compte GitHub.
+- **Git** et un compte GitHub. Pas besoin de Docker : les tests utilisent PGlite.
 
 Le détail (conventions, tests, revue, déploiement) fait l'objet de l'étape 4.
 
@@ -132,6 +137,7 @@ Le détail (conventions, tests, revue, déploiement) fait l'objet de l'étape 4.
 | T3 | Sans nom de domaine, l'appli a une adresse en `.vercel.app` et les e-mails de Brevo risquent d'arriver en indésirables. Le nom « Frigid'air » doit aussi être vérifié (proche de la marque Frigidaire). | **Tranché : pas de domaine pour l'instant.** Adresse en `.vercel.app` ; à la première réception, marquer l'expéditeur des e-mails comme « non indésirable ». Si Brevo refuse d'envoyer sans domaine vérifié, on en reparle à la mise en place. À rouvrir avant toute ouverture au public. |
 | T4 | Vercel Hobby est réservé à un usage non commercial. | Si l'appli devient publique et payante : plan Pro de Vercel ou autre hébergeur. |
 | T5 | Vercel, Neon et GitHub sont des sociétés américaines ; les données sont hébergées dans l'UE (Francfort). | Acceptable pour un usage personnel ; à réexaminer avant une ouverture au public. |
+| T6 | **Le compte GitHub est verrouillé côté facturation** : aucune tâche GitHub Actions ne démarre, même sur un dépôt public, alors qu'aucun paiement n'est dû. Seul le support de GitHub peut lever ce verrou. | **Tranché : se passer de GitHub Actions.** Vérifications et tests en local avant chaque PR, déclencheurs par cron-job.org, secretlint avant chaque commit. Demande au support envoyée par le propriétaire ; si Actions revient, la pipeline déjà écrite (`.github/workflows/ci.yml`, déclenchée à la main) reste disponible. |
 
 ## 9. Sources
 
@@ -148,6 +154,12 @@ Le détail (conventions, tests, revue, déploiement) fait l'objet de l'étape 4.
 - Better Auth : [adaptateur Drizzle](https://better-auth.com/docs/adapters/drizzle),
   [exemple Nuxt](https://better-auth.com/docs/examples/nuxt.md)
 - Nuxt : [journal des versions](https://nuxt.com/changelog)
+- GitHub : [compte verrouillé](https://docs.github.com/en/billing/how-tos/troubleshooting/locked-account),
+  [Dependabot sans Actions](https://docs.github.com/enterprise-cloud@latest/code-security/dependabot/working-with-dependabot/about-dependabot-on-github-actions-runners)
+- Vercel : [fournisseurs Git pris en charge](https://vercel.com/docs/git)
+- cron-job.org : [FAQ](https://cron-job.org/faq/)
+- Codeberg (écarté) : [interdiction des projets générés par IA](https://itsfoss.com/news/codeberg-bans-ai-contributions/),
+  [FAQ](https://docs.codeberg.org/getting-started/faq/)
 
 ## 10. Historique
 
@@ -155,3 +167,4 @@ Le détail (conventions, tests, revue, déploiement) fait l'objet de l'étape 4.
 |---|---|---|
 | v1 | 3 décembre 2026 | Première rédaction, après le choix de Nuxt, de l'e-mail + mot de passe, de DeepL, et des exigences « pas de Google, pas de mise en pause ». |
 | v1.1 | 3 décembre 2026 | Validé. Notifications push acceptées malgré le passage par le service de Google sur Android (T2) ; pas de nom de domaine pour l'instant (T3). |
+| v1.2 | 3 décembre 2026 | Validé. Compte GitHub verrouillé (T6) : dépôt passé en public, GitHub Actions remplacé par des vérifications en local (choix du propriétaire), cron-job.org comme déclencheur, PGlite pour les tests d'intégration, secretlint pour les secrets. Alternatives à GitHub étudiées et écartées. |

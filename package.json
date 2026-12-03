@@ -13,12 +13,16 @@
     "build": "nuxt build",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
+    "prepare": "node scripts/install-git-hooks.mjs",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "nuxt typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "secrets": "secretlint --secretlintignore .gitignore \"**/*\"",
+    "audit:prod": "pnpm audit --prod --audit-level high",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm secrets && pnpm audit:prod && pnpm build"
   },
   "dependencies": {
     "nuxt": "4.7.0",
@@ -29,6 +33,7 @@
     "@nuxt/eslint": "1.17.0",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.15.0",
+    "secretlint": "14.1.0",
     "typescript": "6.0.3",
     "vitest": "5.1.2",
     "vue-tsc": "3.3.14"

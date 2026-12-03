@@ -14,7 +14,8 @@
 
 ## Définition de « terminé » (docs/04 §11)
 
-- [ ] Lint, types, tests unitaires et construction passent (CI verte)
+- [ ] `pnpm verify` passe en local (lint, types, tests, secrets, vulnérabilités, construction)
+- [ ] Tests de bout en bout passés en local, si l'interface change
 - [ ] Tests ajoutés : règles du domaine, et test de régression pour toute correction de bug
 - [ ] Commentaires utiles (le pourquoi) et JSDoc sur les fonctions exportées
 - [ ] Textes de l'interface en français, dans `i18n/locales/fr.json`

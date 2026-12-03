@@ -1,15 +1,17 @@
-# Continuous integration: every job must pass before a pull request can be merged.
-# Role of each step: docs/04-bonnes-pratiques.md §6.
+# Continuous integration on GitHub Actions: NOT IN USE.
 #
-# Still to come, each with the pull request that brings what it tests:
-# - integration tests on a PostgreSQL service container (database PR);
-# - Playwright end-to-end tests with accessibility checks (e2e harness PR).
+# The owner's GitHub account is locked for billing, so no Actions job can start
+# (docs/03-choix-techniques.md, risk T6), and checks run locally instead with
+# `pnpm verify` (docs/04-bonnes-pratiques.md §6). Actions is also disabled in
+# the repository settings.
+#
+# Kept, with a manual trigger only, in case the account gets unlocked: then
+# re-enable Actions, add `pull_request` and `push: branches: [main]` triggers,
+# and add a step running the end-to-end tests once they exist.
 name: CI
 
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 # A new push to the same branch makes the previous run pointless.
 concurrency:
