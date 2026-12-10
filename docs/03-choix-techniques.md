@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Version | v1.3 |
-| Date | 3 décembre 2026 |
+| Version | v1.4 |
+| Date | 10 décembre 2026 |
 | Statut | Validé |
 
 Ce document dit **avec quoi** l'appli décrite dans le
@@ -59,7 +59,7 @@ Téléphone : appli Nuxt installée (PWA)
               ├─ Drizzle       → Neon PostgreSQL, Francfort
               ├─ Open Food Facts   (fiches produits)
               ├─ Spoonacular       (recettes)
-              ├─ DeepL             (traduction, résultats gardés en base)
+              ├─ DeepL             (traduction des recettes à chaque consultation)
               ├─ Brevo             (e-mails de compte)
               └─ web-push  → service push du navigateur → notification sur le téléphone
 
@@ -70,19 +70,20 @@ Les clés de Spoonacular, DeepL, Brevo et les clés VAPID ne quittent jamais le 
 
 ## 4. Modèle de données (aperçu)
 
+Détail, règles et décisions : [modèle de données](05-modele-de-donnees.md).
+
 | Table | Contenu |
 |---|---|
-| `user`, `session`, `account`, `verification` | Comptes, gérés par Better Auth |
-| `households`, `household_members` | Foyers et appartenance des comptes |
-| `household_settings` | Nombre de personnes, régimes et allergies, seuils d'alerte, heure de notification |
+| `user`, `session`, `account`, `verification`, `rate_limit` | Comptes, gérés par Better Auth |
+| `households`, `household_members` | Foyers et leurs réglages (nombre de personnes, régimes et allergies, seuils d'alerte, heure de notification) ; appartenance des comptes |
 | `locations` | Emplacements du foyer et leur type (réfrigéré, congélateur, ambiant) |
-| `products` | **Catalogue commun** à tous les comptes |
-| `shelf_life_rules` | Durées de conservation par catégorie, surchargeables par foyer |
+| `categories`, `products` | Catégories et leurs durées de conservation par défaut ; **catalogue commun** à tous les comptes |
+| `shelf_life_rules`, `household_products` | Durées modifiées par un foyer ; emplacement et type de date utilisés la dernière fois pour un produit |
 | `lots` | Stock : produit, quantité, date et type de date, état, emplacement, date effective |
 | `movements` | Retraits (date, quantité, motif) : base des statistiques |
-| `action_log` | Dernières actions, pour « Annuler » (F11) |
+| `recent_actions` | 5 dernières actions de chaque foyer, pour « Annuler » (F11) |
 | `push_subscriptions` | Abonnements aux notifications, par appareil |
-| `recipe_cache`, `translation_cache` | Recettes et traductions déjà obtenues, pour ménager les quotas |
+| `recipes`, `household_recipes` | Identifiant, titre et photo des recettes vues, seules données que Spoonacular permet de garder |
 
 La règle de calcul de la date effective (cahier des charges, F6) est écrite comme une
 fonction indépendante, couverte par des tests automatiques.
@@ -110,8 +111,8 @@ Offres gratuites, vérifiées le 3 décembre 2026 (sources en fin de document).
 |---|---|---|
 | Vercel Hobby | Usage personnel non commercial ; une région de fonctions au choix ; tâches planifiées une fois par jour | Oui |
 | Neon Free | 1 Go par projet ; 100 heures de calcul par mois ; veille après 5 min, réveil automatique | Oui : stock et catalogue d'un foyer pèsent quelques mégaoctets |
-| Spoonacular Free | **50 ou 150 points par jour** selon les sources ; une recherche coûte environ 1 à 1,5 point, un détail de recette 1 point | Oui avec le cache, même à 50 points ; quota exact à confirmer à l'inscription |
-| DeepL API Free | 500 000 caractères par mois ; au-delà, la traduction s'arrête sans facturation | Oui avec le cache (150 à 200 recettes par mois) |
+| Spoonacular Free | **50 ou 150 points par jour** selon les sources ; une recherche coûte environ 1 à 1,5 point, un détail de recette 1 point | Oui pour un usage personnel, même à 50 points. Ses conditions interdisent de garder le contenu des recettes : chaque consultation coûte son point. Quota exact à confirmer à l'inscription |
+| DeepL API Free | 500 000 caractères par mois ; au-delà, la traduction s'arrête sans facturation | Oui : environ 150 à 200 consultations de recettes par mois, chacune traduite à nouveau |
 | Brevo Free | 300 e-mails par jour | Oui |
 | GitHub Free | Dépôt public, PR, Dependabot ; Actions non utilisé (T6) | Oui |
 | cron-job.org | Gratuit ; intervalle minimal d'une minute ; réponse attendue en moins de 30 secondes environ | Oui : un appel par heure, plus un par semaine pour la sauvegarde |
@@ -132,7 +133,7 @@ Le détail (conventions, tests, revue, déploiement) fait l'objet de l'étape 4.
 
 | # | Sujet | Proposition |
 |---|---|---|
-| T1 | Le quota gratuit de Spoonacular est annoncé à 50 ou 150 points par jour selon les sources. | Vérifier sur le tableau de bord à l'inscription ; le cache rend les deux viables. |
+| T1 | Le quota gratuit de Spoonacular est annoncé à 50 ou 150 points par jour selon les sources, et ses conditions interdisent de garder le contenu des recettes (modèle de données §4.7). | Vérifier le quota sur le tableau de bord à l'inscription ; 50 points suffisent pour un usage personnel. Un accord écrit de Spoonacular permettrait de garder une heure les recettes consultées. |
 | T2 | **Les notifications push passent par le service du navigateur** : celui de Google sur Android (Chrome), celui d'Apple sur iPhone. Aucun moyen de l'éviter pour une appli web. Le contenu est chiffré de bout en bout : ces services ne peuvent pas le lire. | **Tranché : exception acceptée.** Seule entorse à la règle « pas de Google ». |
 | T3 | Sans nom de domaine, l'appli a une adresse en `.vercel.app` et les e-mails de Brevo risquent d'arriver en indésirables. Le nom « Frigid'air » doit aussi être vérifié (proche de la marque Frigidaire). | **Tranché : pas de domaine pour l'instant.** Adresse en `.vercel.app` ; à la première réception, marquer l'expéditeur des e-mails comme « non indésirable ». Si Brevo refuse d'envoyer sans domaine vérifié, on en reparle à la mise en place. À rouvrir avant toute ouverture au public. |
 | T4 | Vercel Hobby est réservé à un usage non commercial. | Si l'appli devient publique et payante : plan Pro de Vercel ou autre hébergeur. |
@@ -148,7 +149,7 @@ Le détail (conventions, tests, revue, déploiement) fait l'objet de l'étape 4.
   [tarifs](https://neon.com/pricing)
 - Supabase (écarté) : [tarifs et mise en pause](https://supabase.com/pricing)
 - Spoonacular : [plans relevés par apis.io](https://apis.io/plans/spoonacular/spoonacular-plans-pricing/)
-  (source non officielle)
+  (source non officielle), [conditions d'utilisation](https://spoonacular.com/food-api/terms)
 - DeepL : [limites d'usage](https://developers.deepl.com/docs/resources/usage-limits)
 - Brevo : [SMTP gratuit](https://www.brevo.com/free-smtp-server/)
 - Better Auth : [adaptateur Drizzle](https://better-auth.com/docs/adapters/drizzle),
@@ -169,3 +170,4 @@ Le détail (conventions, tests, revue, déploiement) fait l'objet de l'étape 4.
 | v1.1 | 3 décembre 2026 | Validé. Notifications push acceptées malgré le passage par le service de Google sur Android (T2) ; pas de nom de domaine pour l'instant (T3). |
 | v1.2 | 3 décembre 2026 | Validé. Compte GitHub verrouillé (T6) : dépôt passé en public, GitHub Actions remplacé par des vérifications en local (choix du propriétaire), cron-job.org comme déclencheur, PGlite pour les tests d'intégration, secretlint pour les secrets. Alternatives à GitHub étudiées et écartées. |
 | v1.3 | 10 décembre 2026 | Pipeline GitHub Actions supprimée : pas d'intégration continue, même si le compte est débloqué (T6, choix du propriétaire). |
+| v1.4 | 10 décembre 2026 | Validé avec le [modèle de données](05-modele-de-donnees.md) : aperçu du §4 mis à jour. Plus de cache de recettes ni de traductions, interdit par les conditions de Spoonacular (§6, T1). |

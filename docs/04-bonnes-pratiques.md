@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Version | v1.3 |
-| Date | 3 décembre 2026 |
+| Version | v1.4 |
+| Date | 10 décembre 2026 |
 | Statut | Validé |
 
 Ce document fixe **comment** l'appli est développée, testée et livrée. Il s'appuie sur le
@@ -14,7 +14,8 @@ Ce document fixe **comment** l'appli est développée, testée et livrée. Il s'
 ## 1. Rôles
 
 - **Claude** écrit le code, les tests et la documentation. Chaque fonctionnalité fait
-  l'objet d'une branche et d'une demande de fusion (pull request, « PR »).
+  l'objet d'une branche et d'une demande de fusion (pull request, « PR »). Claude
+  fusionne lui-même les PR de documentation et de maintenance (§5).
 - **Le propriétaire du projet** teste chaque fonctionnalité sur son adresse d'aperçu et
   donne son accord avant la mise en production. Il ne relit pas le code au quotidien,
   mais doit pouvoir s'y plonger si quelque chose tourne mal : **le code est écrit pour
@@ -137,6 +138,13 @@ Documentation tenue à jour :
 - **Aperçu** : chaque PR a son adresse Vercel et, si possible, sa propre branche de base
   Neon avec des données de test (intégration Neon de Vercel, à confirmer à la mise en place).
 - **Fusion** en « squash » : un commit par fonctionnalité sur `main`.
+- **Qui fusionne** :
+  - **le propriétaire**, pour toute PR qui change l'appli, après l'avoir testée sur
+    l'aperçu ;
+  - **Claude**, sans attendre, pour les PR de documentation (`docs/…`) et de maintenance
+    (`chore/…`, mises à jour mineures et correctives de Dependabot), dès que
+    `pnpm verify` passe. Une mise à jour majeure d'une dépendance peut changer l'appli :
+    elle attend le test du propriétaire.
 - **Versions** : un tag à chaque étape marquante (`v0.1.0` pour le stock, etc.), avec des
   notes de version en français.
 
@@ -178,7 +186,7 @@ réponses enregistrées.
 | Niveau | Quoi | Objectif |
 |---|---|---|
 | **Unitaire** (Vitest) | `shared/domain` : chaque ligne du tableau de la date effective (F6) et ses cas limites (DLC dépassée, recongélation, DDM, changement d'heure), fusion et scission de lots (F4), niveaux d'urgence et seuils (F7), choix du lot le plus proche de sa date (F12.3), statistiques (F9) | 100 % des branches du domaine |
-| **Intégration** (Vitest + PGlite, un vrai PostgreSQL en mémoire) | Dépôts et services : isolation des foyers, retrait et mouvements, « Annuler » (F11), « J'ai cuisiné » (F10), cache des recettes et traductions | 80 % des lignes des services |
+| **Intégration** (Vitest + PGlite, un vrai PostgreSQL en mémoire) | Dépôts et services : isolation des foyers, retrait et mouvements, « Annuler » (F11), « J'ai cuisiné » (F10), recettes vues par le foyer (F8.7) | 80 % des lignes des services |
 | **Composants** (Vitest + `@nuxt/test-utils`) | Seulement les composants qui portent de la logique : formulaires, badge d'urgence | Au cas par cas |
 | **Bout en bout / régression** (Playwright) | **Un scénario par critère d'acceptation** du cahier des charges (§9), sur un écran de téléphone | Tous les critères couverts |
 
@@ -227,7 +235,8 @@ Règles :
 
 - Fichier de verrouillage commité, versions exactes.
 - **Mises à jour** proposées chaque semaine par Dependabot, regroupées. Comme toute PR,
-  elles ne sont fusionnées qu'après `pnpm verify` sur le poste. Avec GitHub Actions
+  elles ne sont fusionnées qu'après `pnpm verify` sur le poste : par Claude pour les
+  versions mineures et correctives, par le propriétaire pour les versions majeures (§5). Avec GitHub Actions
   désactivé sur le dépôt, Dependabot passe par sa propre application GitHub.
 - **Délai de prudence** : une nouvelle version d'une dépendance n'est adoptée qu'une
   semaine après sa publication (réglage `minimumReleaseAge` de pnpm), pour se protéger
@@ -259,7 +268,9 @@ Une PR n'est proposée que si :
 - [ ] la documentation est à jour (README, fiche de décision si besoin) ;
 - [ ] la description explique comment tester sur l'aperçu.
 
-Elle est fusionnée quand le propriétaire l'a testée sur l'aperçu et l'a approuvée.
+Une PR qui change l'appli est fusionnée quand le propriétaire l'a testée sur l'aperçu et
+l'a approuvée. Une PR de documentation ou de maintenance est fusionnée par Claude dès que
+`pnpm verify` passe (§5).
 
 ## 12. Historique
 
@@ -269,3 +280,4 @@ Elle est fusionnée quand le propriétaire l'a testée sur l'aperçu et l'a appr
 | v1.1 | 3 décembre 2026 | Initialisation du projet : scripts d'installation bloqués sauf autorisation, règle des exceptions à l'audit (§10). |
 | v1.2 | 3 décembre 2026 | Validé. GitHub Actions inutilisable (choix techniques, T6) : vérifications en local uniquement, par `pnpm verify` et un crochet Git secretlint (§6) ; PGlite pour les tests d'intégration (§7, §8) ; sauvegarde déclenchée par cron-job.org (§8) ; protection de `main` activable (§5). |
 | v1.3 | 10 décembre 2026 | Pipeline GitHub Actions supprimée, tests et vérifications en local uniquement (§6, choix du propriétaire) ; versions forcées de dépendances indirectes plutôt qu'exceptions à l'audit quand c'est sûr (§10). |
+| v1.4 | 10 décembre 2026 | Validé avec le [modèle de données](05-modele-de-donnees.md) : plus de cache de recettes à tester (§7), interdit par les conditions de Spoonacular. Claude fusionne lui-même les PR de documentation et de maintenance, dès que `pnpm verify` passe (§1, §5, §10, §11 ; choix du propriétaire). |

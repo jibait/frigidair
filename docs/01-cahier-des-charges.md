@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Version | v2.2 (voir l'historique en fin de document) |
-| Date | 3 décembre 2026 |
+| Version | v2.3 (voir l'historique en fin de document) |
+| Date | 10 décembre 2026 |
 | Statut | Validé |
 | Nom de l'appli | Frigid'air |
 
@@ -70,7 +70,7 @@ Indicateurs de réussite :
 | F8 | Recettes à partir des produits qui arrivent en date, avec filtres, en français | Indispensable |
 | F9 | Statistiques anti-gaspi | Indispensable |
 | F10 | « J'ai cuisiné cette recette » : retirer les ingrédients du stock | Indispensable |
-| F11 | Annuler la dernière action | Indispensable |
+| F11 | Annuler les dernières actions | Indispensable |
 | F12 | Retirer un produit du stock à tout moment, y compris en scannant son code-barres | Indispensable |
 
 ### 4.2 Plus tard
@@ -213,9 +213,12 @@ Règles complémentaires :
   d'ingrédients manquants sont proposés en premier.
 - F8.5 Le détail de la recette (titre, ingrédients, étapes) est affiché **en français**,
   traduit automatiquement, avec un lien vers la source.
-- F8.6 Une recette déjà traduite n'est pas retraduite (gain de temps et de quota).
+- F8.6 ~~Une recette déjà traduite n'est pas retraduite.~~ Retirée : les conditions de
+  Spoonacular interdisent de garder le contenu d'une recette, même traduit. Le détail est
+  redemandé et traduit à chaque consultation (modèle de données §4.7).
 - F8.7 Si le service de recettes n'est plus disponible ou si le quota du jour est atteint,
-  l'appli le dit clairement et propose les recettes déjà consultées.
+  l'appli le dit clairement et affiche les recettes déjà consultées (titre et photo) ; leur
+  détail redevient accessible quand le service répond de nouveau.
 - F8.8 Le détail d'une recette propose le bouton « J'ai cuisiné cette recette » (voir F10).
 
 ### F9. Statistiques anti-gaspi
@@ -235,12 +238,16 @@ Règles complémentaires :
   statistiques, y compris les « produits sauvés ».
 - F10.5 L'ensemble s'annule en une seule fois (F11).
 
-### F11. Annuler la dernière action
+### F11. Annuler les dernières actions
 
 - F11.1 Après chaque action sur le stock (ajout, retrait, ouverture, déplacement, « J'ai
   cuisiné »), un bandeau « Annuler » reste affiché quelques secondes.
 - F11.2 Annuler rétablit exactement l'état précédent : quantités, lots scindés ou
   fusionnés, dates effectives, et mouvements (qui sortent des statistiques).
+- F11.3 Les **5 dernières actions** du foyer restent annulables, **sans limite de temps**,
+  depuis la liste des dernières actions (qui, quand, quoi). Une action ne s'annule que si
+  les produits qu'elle a touchés n'ont pas changé depuis ; sinon, l'appli propose
+  d'annuler d'abord les plus récentes.
 
 ### F12. Retirer un produit à tout moment
 
@@ -314,7 +321,8 @@ Règles complémentaires :
 - [ ] Je retire un lot saisi par erreur avec le motif « autre » : il ne compte pas dans les
       statistiques.
 - [ ] Après une action faite par erreur, « Annuler » rétablit le stock et les statistiques
-      tels qu'avant.
+      tels qu'avant, même si d'autres actions ont suivi, tant qu'elle fait partie des 5
+      dernières.
 - [ ] Après avoir jeté et consommé des produits, les statistiques du mois sont à jour.
 - [ ] Un second compte ne voit rien du stock du premier.
 
@@ -323,7 +331,7 @@ Règles complémentaires :
 | # | Question | Quand la trancher |
 |---|---|---|
 | Q1 | Qui peut corriger une fiche du catalogue commun créée par un autre compte ? | Avant d'ouvrir l'appli à d'autres utilisateurs |
-| Q2 | Faut-il gérer des quantités en poids ou volume (vrac : 500 g de farine) ou seulement en unités ? En unités seules, « J'ai cuisiné » (F10) retire des unités entières ou marque le produit ouvert, sans décompter les grammes. | Relecture de ce document |
+| Q2 | ~~Quantités en poids ou volume, ou seulement en unités ?~~ Tranché : en unités seulement pour la V1 (F4.2) ; « J'ai cuisiné » (F10) retire des unités entières ou marque le produit ouvert. Poids et volumes restent possibles plus tard. | Modèle de données (D9) |
 | Q3 | Valeurs par défaut des durées de conservation par catégorie : liste et source à valider. | Avant le développement de F6 |
 | Q4 | ~~Mode de connexion.~~ Tranché : e-mail + mot de passe (voir F1.1). | Choix techniques |
 | Q5 | ~~Nom de l'appli.~~ Tranché : « Frigid'air » (disponibilité du nom à vérifier avant toute diffusion publique). | Charte graphique |
@@ -336,3 +344,4 @@ Règles complémentaires :
 | v2 | 3 décembre 2026 | « J'ai cuisiné cette recette » (F10) et « Annuler » (F11) deviennent indispensables ; ajout de F12 « Retirer un produit à tout moment » ; listes « Plus tard » et « Hors périmètre » réduites. |
 | v2.1 | 3 décembre 2026 | Cahier des charges validé ; nom de l'appli choisi : Frigid'air. |
 | v2.2 | 3 décembre 2026 | Mode de connexion tranché avec les choix techniques : e-mail + mot de passe (F1.1, Q4). |
+| v2.3 | 10 décembre 2026 | Validé avec le [modèle de données](05-modele-de-donnees.md). F8.6 retirée et F8.7 précisée : les conditions de Spoonacular interdisent de garder le contenu des recettes. F11 : les 5 dernières actions restent annulables, sans limite de temps (F11.3). Q2 tranchée : quantités en unités seulement. |
