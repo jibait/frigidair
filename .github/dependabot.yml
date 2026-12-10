@@ -5,6 +5,9 @@ version: 2
 updates:
   - package-ecosystem: npm # also covers pnpm (pnpm-lock.yaml)
     directory: /
+    # Updates go to the development branch, like any other work; they reach
+    # main with the next dev -> main pull request (docs/04 §5).
+    target-branch: dev
     schedule:
       interval: weekly
       day: monday
