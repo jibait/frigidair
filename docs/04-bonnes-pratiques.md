@@ -123,10 +123,12 @@ Documentation tenue à jour :
 
 - **Deux branches permanentes** :
   - **`main`**, la production, mise en ligne automatiquement par Vercel. Elle ne reçoit
-    que la PR `dev` → `main`, fusionnée par le propriétaire. Une règle de protection de
-    branche GitHub peut l'imposer (PR obligatoire).
+    que la PR `dev` → `main`, fusionnée par le propriétaire. Une règle GitHub
+    (« ruleset » `main: production`) l'impose : PR obligatoire, fusion par commit de
+    fusion uniquement, ni suppression de la branche ni réécriture de son historique.
   - **`dev`**, la branche de développement, où arrive tout le travail. Son aperçu Vercel
-    a une adresse fixe : c'est là que le propriétaire teste.
+    a une adresse fixe : c'est là que le propriétaire teste. Une règle GitHub
+    (`dev: development`) interdit de la supprimer ou de réécrire son historique.
 - **Une branche courte par sujet**, partie de `dev` : `feat/barcode-scan`,
   `fix/thawed-expiry`, `docs/…`, `chore/…`. Aucun envoi direct sur `dev` ni sur `main`.
 - **Commits** au format Conventional Commits, en anglais, petits et cohérents :
@@ -284,4 +286,4 @@ après l'avoir testée sur l'aperçu de `dev`, fusionne la PR `dev` → `main` (
 | v1.2 | 3 décembre 2026 | Validé. GitHub Actions inutilisable (choix techniques, T6) : vérifications en local uniquement, par `pnpm verify` et un crochet Git secretlint (§6) ; PGlite pour les tests d'intégration (§7, §8) ; sauvegarde déclenchée par cron-job.org (§8) ; protection de `main` activable (§5). |
 | v1.3 | 10 décembre 2026 | Pipeline GitHub Actions supprimée, tests et vérifications en local uniquement (§6, choix du propriétaire) ; versions forcées de dépendances indirectes plutôt qu'exceptions à l'audit quand c'est sûr (§10). |
 | v1.4 | 10 décembre 2026 | Validé avec le [modèle de données](05-modele-de-donnees.md) : plus de cache de recettes à tester (§7), interdit par les conditions de Spoonacular. Claude fusionne lui-même les PR de documentation et de maintenance, dès que `pnpm verify` passe (§1, §5, §10, §11 ; choix du propriétaire). |
-| v1.5 | 10 décembre 2026 | Branche de développement `dev` (choix du propriétaire) : chaque sujet passe par une PR vers `dev`, fusionnée par Claude dès que `pnpm verify` passe ; le propriétaire teste sur l'aperçu de `dev` et met en production en fusionnant `dev` dans `main` (§1, §5, §8, §10, §11). |
+| v1.5 | 10 décembre 2026 | Branche de développement `dev` (choix du propriétaire) : chaque sujet passe par une PR vers `dev`, fusionnée par Claude dès que `pnpm verify` passe ; le propriétaire teste sur l'aperçu de `dev` et met en production en fusionnant `dev` dans `main` (§1, §5, §8, §10, §11). Règles GitHub sur `main` et `dev` (§5). |
