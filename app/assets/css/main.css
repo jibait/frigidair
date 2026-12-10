@@ -1,0 +1,64 @@
+/*
+ * Global styles. Screens only use the charte's tokens (docs/04-bonnes-pratiques.md
+ * §3): no colour or size written by hand, here or in the templates.
+ */
+@import "tailwindcss";
+@import "@nuxt/ui";
+@import "./tokens.css";
+
+/*
+ * Nuxt UI's semantic variables, mapped to the charte's tokens. The tokens
+ * already switch between light and dark, so one block covers both themes.
+ * Left outside any layer so that it wins over Nuxt UI's defaults, which are
+ * declared in the `theme` layer.
+ */
+:root,
+.light,
+.dark {
+  --ui-primary: var(--brand);
+
+  --ui-text: var(--ink);
+  --ui-text-highlighted: var(--ink);
+  --ui-text-toned: var(--ink-secondary);
+  --ui-text-muted: var(--ink-secondary);
+  --ui-text-dimmed: var(--ink-muted);
+  /* Text on a primary background, such as the main button. */
+  --ui-text-inverted: var(--on-brand);
+
+  --ui-bg: var(--card);
+  --ui-bg-muted: var(--sunken);
+  --ui-bg-elevated: var(--sunken);
+  --ui-bg-accented: var(--line);
+  --ui-bg-inverted: var(--ink);
+
+  --ui-border: var(--line);
+  --ui-border-muted: var(--line);
+  /* Outline of fields: at least 3:1 against the background, unlike `line`. */
+  --ui-border-accented: var(--line-control);
+  --ui-border-inverted: var(--ink);
+}
+
+@layer base {
+  body {
+    background-color: var(--page);
+    color: var(--ink);
+  }
+
+  /* Visible keyboard focus: 2 px ring, 2 px away from the element. */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* Reduced motion when the phone asks for it. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
