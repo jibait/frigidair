@@ -29,18 +29,3 @@ updates:
       prefix: chore
       include: scope
     open-pull-requests-limit: 5
-
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: weekly
-      day: monday
-      time: "06:00"
-      timezone: Europe/Paris
-    cooldown:
-      default-days: 7
-    groups:
-      actions:
-        patterns: ["*"]
-    commit-message:
-      prefix: ci

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | v1.2 |
+| Version | v1.3 |
 | Date | 3 décembre 2026 |
 | Statut | Validé |
 
@@ -137,7 +137,7 @@ Le détail (conventions, tests, revue, déploiement) fait l'objet de l'étape 4.
 | T3 | Sans nom de domaine, l'appli a une adresse en `.vercel.app` et les e-mails de Brevo risquent d'arriver en indésirables. Le nom « Frigid'air » doit aussi être vérifié (proche de la marque Frigidaire). | **Tranché : pas de domaine pour l'instant.** Adresse en `.vercel.app` ; à la première réception, marquer l'expéditeur des e-mails comme « non indésirable ». Si Brevo refuse d'envoyer sans domaine vérifié, on en reparle à la mise en place. À rouvrir avant toute ouverture au public. |
 | T4 | Vercel Hobby est réservé à un usage non commercial. | Si l'appli devient publique et payante : plan Pro de Vercel ou autre hébergeur. |
 | T5 | Vercel, Neon et GitHub sont des sociétés américaines ; les données sont hébergées dans l'UE (Francfort). | Acceptable pour un usage personnel ; à réexaminer avant une ouverture au public. |
-| T6 | **Le compte GitHub est verrouillé côté facturation** : aucune tâche GitHub Actions ne démarre, même sur un dépôt public, alors qu'aucun paiement n'est dû. Seul le support de GitHub peut lever ce verrou. | **Tranché : se passer de GitHub Actions.** Vérifications et tests en local avant chaque PR, déclencheurs par cron-job.org, secretlint avant chaque commit. Demande au support envoyée par le propriétaire ; si Actions revient, la pipeline déjà écrite (`.github/workflows/ci.yml`, déclenchée à la main) reste disponible. |
+| T6 | **Le compte GitHub est verrouillé côté facturation** : aucune tâche GitHub Actions ne démarre, même sur un dépôt public, alors qu'aucun paiement n'est dû. Seul le support de GitHub peut lever ce verrou. | **Tranché : se passer de GitHub Actions.** Vérifications et tests en local avant chaque PR, déclencheurs par cron-job.org, secretlint avant chaque commit. Pas d'intégration continue, même si le compte est débloqué : la pipeline GitHub Actions a été supprimée (choix du propriétaire). |
 
 ## 9. Sources
 
@@ -168,3 +168,4 @@ Le détail (conventions, tests, revue, déploiement) fait l'objet de l'étape 4.
 | v1 | 3 décembre 2026 | Première rédaction, après le choix de Nuxt, de l'e-mail + mot de passe, de DeepL, et des exigences « pas de Google, pas de mise en pause ». |
 | v1.1 | 3 décembre 2026 | Validé. Notifications push acceptées malgré le passage par le service de Google sur Android (T2) ; pas de nom de domaine pour l'instant (T3). |
 | v1.2 | 3 décembre 2026 | Validé. Compte GitHub verrouillé (T6) : dépôt passé en public, GitHub Actions remplacé par des vérifications en local (choix du propriétaire), cron-job.org comme déclencheur, PGlite pour les tests d'intégration, secretlint pour les secrets. Alternatives à GitHub étudiées et écartées. |
+| v1.3 | 10 décembre 2026 | Pipeline GitHub Actions supprimée : pas d'intégration continue, même si le compte est débloqué (T6, choix du propriétaire). |

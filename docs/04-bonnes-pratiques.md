@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | v1.2 |
+| Version | v1.3 |
 | Date | 3 décembre 2026 |
 | Statut | Validé |
 
@@ -140,11 +140,11 @@ Documentation tenue à jour :
 - **Versions** : un tag à chaque étape marquante (`v0.1.0` pour le stock, etc.), avec des
   notes de version en français.
 
-## 6. Pipeline de vérifications
+## 6. Vérifications
 
-Les vérifications tournent **sur le poste**, pas sur un service d'intégration continue
-(GitHub Actions est inutilisable sur le compte, voir choix techniques T6 ; et le
-propriétaire préfère tout garder en local). Vercel se contente de construire et de
+Les vérifications tournent **sur le poste** : pas d'intégration continue, par choix du
+propriétaire (GitHub Actions est de toute façon inutilisable sur le compte, voir choix
+techniques T6). Vercel se contente de construire et de
 déployer. Toutes les étapes sont bloquantes, sauf mention contraire.
 
 **Avant chaque commit**, automatiquement (crochet Git installé par `pnpm install`) :
@@ -172,9 +172,6 @@ propriétaire peut les relancer lui-même avec les mêmes commandes.
 
 Aucun appel réel aux services extérieurs dans les tests : ils sont remplacés par des
 réponses enregistrées.
-
-La pipeline GitHub Actions déjà écrite (`.github/workflows/ci.yml`) est conservée,
-déclenchable à la main, pour le cas où le compte serait débloqué.
 
 ## 7. Stratégie de tests
 
@@ -242,7 +239,9 @@ Règles :
   et ne touche pas l'appli déployée (outil de construction, par exemple) peut être
   ignorée, avis par avis, dans `pnpm-workspace.yaml` (`auditConfig.ignoreGhsas`), avec le
   chemin de la dépendance, la raison et une date de réexamen. Jamais de niveau de
-  gravité ignoré en bloc.
+  gravité ignoré en bloc. Mieux vaut, quand c'est sûr, **forcer une version corrigée**
+  de la dépendance indirecte (`overrides` dans `pnpm-workspace.yaml`), avec la raison,
+  la vérification faite et la condition de retrait.
 - Toute nouvelle dépendance est justifiée dans la PR : utilité, taille, maintenance,
   licence compatible, et respect des contraintes (pas de Google, gratuit).
 
@@ -269,3 +268,4 @@ Elle est fusionnée quand le propriétaire l'a testée sur l'aperçu et l'a appr
 | v1 | 3 décembre 2026 | Première rédaction, d'après les choix du propriétaire : il teste et peut lire le code, branche + aperçu + pipeline de tests, code en anglais, tests ciblés. Validé le jour même. |
 | v1.1 | 3 décembre 2026 | Initialisation du projet : scripts d'installation bloqués sauf autorisation, règle des exceptions à l'audit (§10). |
 | v1.2 | 3 décembre 2026 | Validé. GitHub Actions inutilisable (choix techniques, T6) : vérifications en local uniquement, par `pnpm verify` et un crochet Git secretlint (§6) ; PGlite pour les tests d'intégration (§7, §8) ; sauvegarde déclenchée par cron-job.org (§8) ; protection de `main` activable (§5). |
+| v1.3 | 10 décembre 2026 | Pipeline GitHub Actions supprimée, tests et vérifications en local uniquement (§6, choix du propriétaire) ; versions forcées de dépendances indirectes plutôt qu'exceptions à l'audit quand c'est sûr (§10). |
