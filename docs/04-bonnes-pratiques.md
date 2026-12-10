@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | v1 |
+| Version | v1.3 |
 | Date | 3 décembre 2026 |
 | Statut | Validé |
 
@@ -121,7 +121,9 @@ Documentation tenue à jour :
 ## 5. Git et flux de livraison
 
 - **`main` est protégée** : toujours déployable, mise en production automatiquement par
-  Vercel. Aucun envoi direct : uniquement des fusions de PR, vérifications au vert.
+  Vercel. Aucun envoi direct : uniquement des fusions de PR, vérifications au vert. Une
+  règle de protection de branche GitHub l'impose (PR obligatoire), possible maintenant
+  que le dépôt est public.
 - **Une branche par sujet** : `feat/barcode-scan`, `fix/thawed-expiry`, `docs/…`, `chore/…`.
 - **Commits** au format Conventional Commits, en anglais, petits et cohérents :
   `feat(stock): split lot when opening part of it`.
@@ -138,24 +140,37 @@ Documentation tenue à jour :
 - **Versions** : un tag à chaque étape marquante (`v0.1.0` pour le stock, etc.), avec des
   notes de version en français.
 
-## 6. Pipeline de vérifications
+## 6. Vérifications
 
-Exécuté par GitHub Actions sur chaque PR et sur `main`. Toutes les étapes sont
-bloquantes, sauf mention contraire.
+Les vérifications tournent **sur le poste** : pas d'intégration continue, par choix du
+propriétaire (GitHub Actions est de toute façon inutilisable sur le compte, voir choix
+techniques T6). Vercel se contente de construire et de
+déployer. Toutes les étapes sont bloquantes, sauf mention contraire.
+
+**Avant chaque commit**, automatiquement (crochet Git installé par `pnpm install`) :
+
+| Étape | Outil | Rôle |
+|---|---|---|
+| Secrets | secretlint | Aucune clé ni mot de passe ne part dans un commit, donc jamais sur le dépôt public |
+
+**Avant d'ouvrir ou de mettre à jour une PR**, la commande `pnpm verify` :
 
 | # | Étape | Outil | Rôle |
 |---|---|---|---|
-| 1 | Installation | pnpm, fichier de verrouillage figé | Mêmes versions partout |
-| 2 | Lint | ESLint | Style et erreurs courantes |
-| 3 | Types | `nuxi typecheck` | Erreurs de types dans tout le projet |
-| 4 | Tests unitaires | Vitest + couverture | Règles métier ; seuils de couverture (§7) |
-| 5 | Tests d'intégration | Vitest + PostgreSQL en conteneur | Services et base réelle, isolation des foyers |
-| 6 | Construction | `nuxi build` | L'appli se construit |
-| 7 | Tests de bout en bout et de régression | Playwright, écran de téléphone, contrôle d'accessibilité (axe) | Les parcours du cahier des charges fonctionnent |
-| 8 | Secrets | gitleaks | Aucune clé ni mot de passe dans le code |
-| 9 | Vulnérabilités | `pnpm audit` | Bloquant pour les failles graves et critiques seulement |
+| 1 | Lint | ESLint | Style, erreurs courantes, frontières entre couches |
+| 2 | Types | `nuxt typecheck` | Erreurs de types dans tout le projet, tests compris |
+| 3 | Tests unitaires et d'intégration | Vitest + couverture ; PGlite pour la base | Règles métier, services, isolation des foyers ; seuils de couverture (§7) |
+| 4 | Secrets | secretlint | Second filet, si le crochet a été contourné |
+| 5 | Vulnérabilités | `pnpm audit` | Bloquant pour les failles graves et critiques seulement |
+| 6 | Construction | `nuxt build` | L'appli se construit |
 
-Aucun appel réel aux services extérieurs dans la pipeline : ils sont remplacés par des
+Puis, quand la PR touche à l'interface, les **tests de bout en bout et de régression**
+(Playwright, écran de téléphone, contrôle d'accessibilité avec axe).
+
+Le résultat de ces vérifications est indiqué dans la description de la PR. Le
+propriétaire peut les relancer lui-même avec les mêmes commandes.
+
+Aucun appel réel aux services extérieurs dans les tests : ils sont remplacés par des
 réponses enregistrées.
 
 ## 7. Stratégie de tests
@@ -163,7 +178,7 @@ réponses enregistrées.
 | Niveau | Quoi | Objectif |
 |---|---|---|
 | **Unitaire** (Vitest) | `shared/domain` : chaque ligne du tableau de la date effective (F6) et ses cas limites (DLC dépassée, recongélation, DDM, changement d'heure), fusion et scission de lots (F4), niveaux d'urgence et seuils (F7), choix du lot le plus proche de sa date (F12.3), statistiques (F9) | 100 % des branches du domaine |
-| **Intégration** (Vitest + PostgreSQL) | Dépôts et services : isolation des foyers, retrait et mouvements, « Annuler » (F11), « J'ai cuisiné » (F10), cache des recettes et traductions | 80 % des lignes des services |
+| **Intégration** (Vitest + PGlite, un vrai PostgreSQL en mémoire) | Dépôts et services : isolation des foyers, retrait et mouvements, « Annuler » (F11), « J'ai cuisiné » (F10), cache des recettes et traductions | 80 % des lignes des services |
 | **Composants** (Vitest + `@nuxt/test-utils`) | Seulement les composants qui portent de la logique : formulaires, badge d'urgence | Au cas par cas |
 | **Bout en bout / régression** (Playwright) | **Un scénario par critère d'acceptation** du cahier des charges (§9), sur un écran de téléphone | Tous les critères couverts |
 
@@ -181,8 +196,8 @@ Règles :
 
 | Environnement | Base | Déploiement |
 |---|---|---|
-| Local | PostgreSQL dans Docker (déjà installé sur le PC) | `pnpm dev` |
-| Tests (pipeline) | PostgreSQL en conteneur, recréée à chaque exécution | GitHub Actions |
+| Local | PostgreSQL dans Docker, ou PGlite (choix fait dans la PR de la base de données) | `pnpm dev` |
+| Tests | PGlite, base en mémoire recréée à chaque test, migrations appliquées | Sur le poste (`pnpm verify`) |
 | Aperçu | Branche Neon dédiée à la PR | Vercel, automatique pour chaque PR |
 | Production | Branche principale de Neon | Vercel, automatique à la fusion dans `main` |
 
@@ -193,12 +208,16 @@ Règles :
   déployée ne casse jamais avec le schéma suivant.
 - Migrations appliquées automatiquement avant chaque mise en production.
 - **Sauvegarde** (exigence du cahier des charges) : export complet hebdomadaire de la
-  base par GitHub Actions, chiffré, conservé 90 jours, en plus de l'historique de Neon.
+  base, chiffré, conservé 90 jours, en plus de l'historique de Neon. Déclenché par
+  cron-job.org sur une route protégée par un secret ; lieu de stockage (Vercel Blob a
+  priori) arrêté dans la PR de la base de données.
 
 ## 9. Secrets et configuration
 
 - `.env` jamais commité ; un `.env.example` documente chaque variable.
-- Secrets de production et d'aperçu dans Vercel, secrets de la pipeline dans GitHub.
+- Secrets de production et d'aperçu dans Vercel ; secret des déclencheurs (notifications,
+  sauvegarde) dans Vercel et dans cron-job.org.
+- Le dépôt est **public** : secretlint bloque tout commit contenant une clé (§6).
 - Clés différentes en développement et en production.
 - Une clé exposée par erreur est révoquée et remplacée immédiatement.
 - Les comptes et clés des services sont créés et saisis par le propriétaire, jamais par
@@ -207,11 +226,22 @@ Règles :
 ## 10. Dépendances
 
 - Fichier de verrouillage commité, versions exactes.
-- **Mises à jour** proposées chaque semaine par Dependabot, regroupées, testées par la
-  pipeline comme toute PR.
+- **Mises à jour** proposées chaque semaine par Dependabot, regroupées. Comme toute PR,
+  elles ne sont fusionnées qu'après `pnpm verify` sur le poste. Avec GitHub Actions
+  désactivé sur le dépôt, Dependabot passe par sa propre application GitHub.
 - **Délai de prudence** : une nouvelle version d'une dépendance n'est adoptée qu'une
   semaine après sa publication (réglage `minimumReleaseAge` de pnpm), pour se protéger
   des paquets piégés.
+- **Scripts d'installation bloqués** : une dépendance ne peut exécuter de script à
+  l'installation que si elle est autorisée dans `pnpm-workspace.yaml` (`allowBuilds`),
+  avec la raison en commentaire.
+- **Exceptions à l'audit** : une faille grave qui ne peut pas être corrigée tout de suite
+  et ne touche pas l'appli déployée (outil de construction, par exemple) peut être
+  ignorée, avis par avis, dans `pnpm-workspace.yaml` (`auditConfig.ignoreGhsas`), avec le
+  chemin de la dépendance, la raison et une date de réexamen. Jamais de niveau de
+  gravité ignoré en bloc. Mieux vaut, quand c'est sûr, **forcer une version corrigée**
+  de la dépendance indirecte (`overrides` dans `pnpm-workspace.yaml`), avec la raison,
+  la vérification faite et la condition de retrait.
 - Toute nouvelle dépendance est justifiée dans la PR : utilité, taille, maintenance,
   licence compatible, et respect des contraintes (pas de Google, gratuit).
 
@@ -220,7 +250,8 @@ Règles :
 Une PR n'est proposée que si :
 
 - [ ] elle répond à une ou plusieurs exigences du cahier des charges, citées ;
-- [ ] les tests correspondants sont écrits et la pipeline est au vert ;
+- [ ] les tests correspondants sont écrits ; `pnpm verify` (et les tests de bout en bout
+      si l'interface change) passent sur le poste, résultat indiqué dans la PR (§6) ;
 - [ ] le code respecte l'architecture (§2) et les règles de commentaires (§4) ;
 - [ ] les écrans utilisent les tokens et le ton de la charte, et sont accessibles
       (clavier, contrastes, libellés) sur un écran de téléphone ;
@@ -235,3 +266,6 @@ Elle est fusionnée quand le propriétaire l'a testée sur l'aperçu et l'a appr
 | Version | Date | Changements |
 |---|---|---|
 | v1 | 3 décembre 2026 | Première rédaction, d'après les choix du propriétaire : il teste et peut lire le code, branche + aperçu + pipeline de tests, code en anglais, tests ciblés. Validé le jour même. |
+| v1.1 | 3 décembre 2026 | Initialisation du projet : scripts d'installation bloqués sauf autorisation, règle des exceptions à l'audit (§10). |
+| v1.2 | 3 décembre 2026 | Validé. GitHub Actions inutilisable (choix techniques, T6) : vérifications en local uniquement, par `pnpm verify` et un crochet Git secretlint (§6) ; PGlite pour les tests d'intégration (§7, §8) ; sauvegarde déclenchée par cron-job.org (§8) ; protection de `main` activable (§5). |
+| v1.3 | 10 décembre 2026 | Pipeline GitHub Actions supprimée, tests et vérifications en local uniquement (§6, choix du propriétaire) ; versions forcées de dépendances indirectes plutôt qu'exceptions à l'audit quand c'est sûr (§10). |

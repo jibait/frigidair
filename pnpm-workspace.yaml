@@ -1,0 +1,27 @@
+# pnpm settings for the project (docs/04-bonnes-pratiques.md §10).
+
+# Only install package versions published at least 7 days ago (in minutes),
+# to stay clear of compromised releases that are usually pulled within days.
+minimumReleaseAge: 10080
+
+# Record exact versions in package.json; the lockfile pins the rest.
+saveExact: true
+
+# Install scripts of dependencies are blocked unless listed here: they run
+# arbitrary code on the machine, a common supply chain attack vector.
+# Review each new entry in the pull request that adds it.
+allowBuilds:
+  # Its script only checks the native binary, which pnpm already installs
+  # through the platform-specific optional dependency (@esbuild/<platform>).
+  esbuild: false
+
+# Forced versions of indirect dependencies. Each entry needs a reason and the
+# condition to remove it.
+overrides:
+  # tar < 8 has 18 high-severity advisories (archive extraction flaws).
+  # Path: nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp > tar.
+  # @mapbox/node-pre-gyp 2.0.3 still asks for tar ^7, but @vercel/nft only
+  # uses its helpers that locate native binaries, never archive extraction,
+  # so the major bump is safe here (checked: `pnpm build` passes).
+  # Remove once @mapbox/node-pre-gyp accepts tar >= 8.0.2.
+  "@mapbox/node-pre-gyp>tar": ^8.0.3
