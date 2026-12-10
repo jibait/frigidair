@@ -7,15 +7,16 @@ date, et statistiques anti-gaspi.
 
 ## Démarche
 
-Le projet est cadré avant d'écrire la moindre ligne de code, en quatre étapes :
+Le projet est cadré avant d'écrire la moindre ligne de code :
 
 | Étape | Document | Statut |
 |---|---|---|
-| 1 | [Cahier des charges fonctionnel](docs/01-cahier-des-charges.md) | v2, validé |
+| 1 | [Cahier des charges fonctionnel](docs/01-cahier-des-charges.md) | v2.3 à valider (v2.2 validée) |
 | 2 | [Charte graphique](https://claude.ai/artifact/PNkZj59h6Kp9qM5ErV6xTa) (page en ligne, privée) | v1, à relire |
-| 3 | [Choix techniques](docs/03-choix-techniques.md) | v1.3, validé |
-| 4 | [Bonnes pratiques de développement](docs/04-bonnes-pratiques.md) | v1.3, validé |
+| 3 | [Choix techniques](docs/03-choix-techniques.md) | v1.4 à valider (v1.3 validée) |
+| 4 | [Bonnes pratiques de développement](docs/04-bonnes-pratiques.md) | v1.4 à valider (v1.3 validée) |
 | 5 | Initialisation du projet (outils, dépôt, squelette Nuxt, vérifications) | En cours |
+| 6 | [Modèle de données](docs/05-modele-de-donnees.md) | v1, à valider |
 
 ## Démarrer
 

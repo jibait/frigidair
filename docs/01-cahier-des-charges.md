@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Version | v2.2 (voir l'historique en fin de document) |
-| Date | 3 décembre 2026 |
-| Statut | Validé |
+| Version | v2.3 (voir l'historique en fin de document) |
+| Date | 10 décembre 2026 |
+| Statut | v2.3 à valider (v2.2 validée) |
 | Nom de l'appli | Frigid'air |
 
 Ce document décrit **ce que fait l'appli**, pas comment elle est construite. Les choix
@@ -213,9 +213,12 @@ Règles complémentaires :
   d'ingrédients manquants sont proposés en premier.
 - F8.5 Le détail de la recette (titre, ingrédients, étapes) est affiché **en français**,
   traduit automatiquement, avec un lien vers la source.
-- F8.6 Une recette déjà traduite n'est pas retraduite (gain de temps et de quota).
+- F8.6 ~~Une recette déjà traduite n'est pas retraduite.~~ Retirée : les conditions de
+  Spoonacular interdisent de garder le contenu d'une recette, même traduit. Le détail est
+  redemandé et traduit à chaque consultation (modèle de données §4.7).
 - F8.7 Si le service de recettes n'est plus disponible ou si le quota du jour est atteint,
-  l'appli le dit clairement et propose les recettes déjà consultées.
+  l'appli le dit clairement et affiche les recettes déjà consultées (titre et photo) ; leur
+  détail redevient accessible quand le service répond de nouveau.
 - F8.8 Le détail d'une recette propose le bouton « J'ai cuisiné cette recette » (voir F10).
 
 ### F9. Statistiques anti-gaspi
@@ -323,7 +326,7 @@ Règles complémentaires :
 | # | Question | Quand la trancher |
 |---|---|---|
 | Q1 | Qui peut corriger une fiche du catalogue commun créée par un autre compte ? | Avant d'ouvrir l'appli à d'autres utilisateurs |
-| Q2 | Faut-il gérer des quantités en poids ou volume (vrac : 500 g de farine) ou seulement en unités ? En unités seules, « J'ai cuisiné » (F10) retire des unités entières ou marque le produit ouvert, sans décompter les grammes. | Relecture de ce document |
+| Q2 | ~~Quantités en poids ou volume, ou seulement en unités ?~~ Tranché : en unités seulement pour la V1 (F4.2) ; « J'ai cuisiné » (F10) retire des unités entières ou marque le produit ouvert. Poids et volumes restent possibles plus tard. | Modèle de données (D9) |
 | Q3 | Valeurs par défaut des durées de conservation par catégorie : liste et source à valider. | Avant le développement de F6 |
 | Q4 | ~~Mode de connexion.~~ Tranché : e-mail + mot de passe (voir F1.1). | Choix techniques |
 | Q5 | ~~Nom de l'appli.~~ Tranché : « Frigid'air » (disponibilité du nom à vérifier avant toute diffusion publique). | Charte graphique |
@@ -336,3 +339,4 @@ Règles complémentaires :
 | v2 | 3 décembre 2026 | « J'ai cuisiné cette recette » (F10) et « Annuler » (F11) deviennent indispensables ; ajout de F12 « Retirer un produit à tout moment » ; listes « Plus tard » et « Hors périmètre » réduites. |
 | v2.1 | 3 décembre 2026 | Cahier des charges validé ; nom de l'appli choisi : Frigid'air. |
 | v2.2 | 3 décembre 2026 | Mode de connexion tranché avec les choix techniques : e-mail + mot de passe (F1.1, Q4). |
+| v2.3 | 10 décembre 2026 | À valider, avec le [modèle de données](05-modele-de-donnees.md). F8.6 retirée et F8.7 précisée : les conditions de Spoonacular interdisent de garder le contenu des recettes. Q2 tranchée : quantités en unités seulement. |
