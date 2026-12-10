@@ -43,6 +43,7 @@ un mot de passe** (le dépôt est public).
 | `pnpm typecheck` | Vérification des types : interface, serveur, domaine et tests |
 | `pnpm test` / `pnpm test:watch` | Tests unitaires (Vitest) |
 | `pnpm test:coverage` | Tests unitaires avec couverture ; 100 % exigés sur `shared/domain` |
+| `pnpm tokens` | Régénère `app/assets/css/tokens.css` depuis les tokens de la charte (`design/tokens.json`) |
 | `pnpm secrets` | Recherche de clés et mots de passe (secretlint) |
 | `pnpm audit:prod` | Failles graves ou critiques connues dans les dépendances |
 | `pnpm build` / `pnpm preview` | Construction de production, puis aperçu en local |
@@ -55,11 +56,13 @@ de bout en bout (Playwright) arriveront avec les PR qui en ont besoin.
 
 | Dossier | Contenu |
 |---|---|
-| `app/` | Interface Vue : pages, composants, sans logique métier |
+| `app/` | Interface Vue : pages, composants, sans logique métier ; styles dans `app/assets/css/` |
+| `i18n/locales/` | Textes de l'interface (`fr.json`) |
+| `design/` | Tokens de la charte graphique, copiés tels quels depuis la charte |
 | `shared/domain/` | Règles métier pures (date effective, urgence…), testées à 100 % |
 | `server/` | API, services, accès à la base, clients des services extérieurs (à venir) |
 | `tests/` | `unit/`, puis `integration/` et `e2e/` |
-| `scripts/`, `.githooks/` | Outillage : installation et crochet Git de recherche de secrets |
+| `scripts/`, `.githooks/` | Outillage : installation, génération des tokens, crochet Git de recherche de secrets |
 | `docs/` | Cahier des charges, choix techniques, bonnes pratiques |
 
 Détail et règles : [bonnes pratiques §2](docs/04-bonnes-pratiques.md).

@@ -14,6 +14,10 @@ allowBuilds:
   # Its script only checks the native binary, which pnpm already installs
   # through the platform-specific optional dependency (@esbuild/<platform>).
   esbuild: false
+  # Its script only switches between Vue 2 and Vue 3 builds; the published
+  # files already target Vue 3, which is what the app uses.
+  # Path: @nuxt/ui > vaul-vue > @vueuse/core 10 > vue-demi.
+  vue-demi: false
 
 # Forced versions of indirect dependencies. Each entry needs a reason and the
 # condition to remove it.
