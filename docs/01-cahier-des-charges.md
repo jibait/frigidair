@@ -4,7 +4,7 @@
 |---|---|
 | Version | v2.3 (voir l'historique en fin de document) |
 | Date | 10 décembre 2026 |
-| Statut | v2.3 à valider (v2.2 validée) |
+| Statut | Validé |
 | Nom de l'appli | Frigid'air |
 
 Ce document décrit **ce que fait l'appli**, pas comment elle est construite. Les choix
@@ -70,7 +70,7 @@ Indicateurs de réussite :
 | F8 | Recettes à partir des produits qui arrivent en date, avec filtres, en français | Indispensable |
 | F9 | Statistiques anti-gaspi | Indispensable |
 | F10 | « J'ai cuisiné cette recette » : retirer les ingrédients du stock | Indispensable |
-| F11 | Annuler la dernière action | Indispensable |
+| F11 | Annuler les dernières actions | Indispensable |
 | F12 | Retirer un produit du stock à tout moment, y compris en scannant son code-barres | Indispensable |
 
 ### 4.2 Plus tard
@@ -238,12 +238,16 @@ Règles complémentaires :
   statistiques, y compris les « produits sauvés ».
 - F10.5 L'ensemble s'annule en une seule fois (F11).
 
-### F11. Annuler la dernière action
+### F11. Annuler les dernières actions
 
 - F11.1 Après chaque action sur le stock (ajout, retrait, ouverture, déplacement, « J'ai
   cuisiné »), un bandeau « Annuler » reste affiché quelques secondes.
 - F11.2 Annuler rétablit exactement l'état précédent : quantités, lots scindés ou
   fusionnés, dates effectives, et mouvements (qui sortent des statistiques).
+- F11.3 Les **5 dernières actions** du foyer restent annulables, **sans limite de temps**,
+  depuis la liste des dernières actions (qui, quand, quoi). Une action ne s'annule que si
+  les produits qu'elle a touchés n'ont pas changé depuis ; sinon, l'appli propose
+  d'annuler d'abord les plus récentes.
 
 ### F12. Retirer un produit à tout moment
 
@@ -317,7 +321,8 @@ Règles complémentaires :
 - [ ] Je retire un lot saisi par erreur avec le motif « autre » : il ne compte pas dans les
       statistiques.
 - [ ] Après une action faite par erreur, « Annuler » rétablit le stock et les statistiques
-      tels qu'avant.
+      tels qu'avant, même si d'autres actions ont suivi, tant qu'elle fait partie des 5
+      dernières.
 - [ ] Après avoir jeté et consommé des produits, les statistiques du mois sont à jour.
 - [ ] Un second compte ne voit rien du stock du premier.
 
@@ -339,4 +344,4 @@ Règles complémentaires :
 | v2 | 3 décembre 2026 | « J'ai cuisiné cette recette » (F10) et « Annuler » (F11) deviennent indispensables ; ajout de F12 « Retirer un produit à tout moment » ; listes « Plus tard » et « Hors périmètre » réduites. |
 | v2.1 | 3 décembre 2026 | Cahier des charges validé ; nom de l'appli choisi : Frigid'air. |
 | v2.2 | 3 décembre 2026 | Mode de connexion tranché avec les choix techniques : e-mail + mot de passe (F1.1, Q4). |
-| v2.3 | 10 décembre 2026 | À valider, avec le [modèle de données](05-modele-de-donnees.md). F8.6 retirée et F8.7 précisée : les conditions de Spoonacular interdisent de garder le contenu des recettes. Q2 tranchée : quantités en unités seulement. |
+| v2.3 | 10 décembre 2026 | Validé avec le [modèle de données](05-modele-de-donnees.md). F8.6 retirée et F8.7 précisée : les conditions de Spoonacular interdisent de garder le contenu des recettes. F11 : les 5 dernières actions restent annulables, sans limite de temps (F11.3). Q2 tranchée : quantités en unités seulement. |

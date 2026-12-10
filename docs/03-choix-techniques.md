@@ -4,7 +4,7 @@
 |---|---|
 | Version | v1.4 |
 | Date | 10 décembre 2026 |
-| Statut | v1.4 à valider (v1.3 validée) |
+| Statut | Validé |
 
 Ce document dit **avec quoi** l'appli décrite dans le
 [cahier des charges](01-cahier-des-charges.md) sera construite. Il respecte ses
@@ -81,7 +81,7 @@ Détail, règles et décisions : [modèle de données](05-modele-de-donnees.md).
 | `shelf_life_rules`, `household_products` | Durées modifiées par un foyer ; emplacement et type de date utilisés la dernière fois pour un produit |
 | `lots` | Stock : produit, quantité, date et type de date, état, emplacement, date effective |
 | `movements` | Retraits (date, quantité, motif) : base des statistiques |
-| `last_actions` | Dernière action de chaque foyer, pour « Annuler » (F11) |
+| `recent_actions` | 5 dernières actions de chaque foyer, pour « Annuler » (F11) |
 | `push_subscriptions` | Abonnements aux notifications, par appareil |
 | `recipes`, `household_recipes` | Identifiant, titre et photo des recettes vues, seules données que Spoonacular permet de garder |
 
@@ -170,4 +170,4 @@ Le détail (conventions, tests, revue, déploiement) fait l'objet de l'étape 4.
 | v1.1 | 3 décembre 2026 | Validé. Notifications push acceptées malgré le passage par le service de Google sur Android (T2) ; pas de nom de domaine pour l'instant (T3). |
 | v1.2 | 3 décembre 2026 | Validé. Compte GitHub verrouillé (T6) : dépôt passé en public, GitHub Actions remplacé par des vérifications en local (choix du propriétaire), cron-job.org comme déclencheur, PGlite pour les tests d'intégration, secretlint pour les secrets. Alternatives à GitHub étudiées et écartées. |
 | v1.3 | 10 décembre 2026 | Pipeline GitHub Actions supprimée : pas d'intégration continue, même si le compte est débloqué (T6, choix du propriétaire). |
-| v1.4 | 10 décembre 2026 | À valider, avec le [modèle de données](05-modele-de-donnees.md) : aperçu du §4 mis à jour. Plus de cache de recettes ni de traductions, interdit par les conditions de Spoonacular (§6, T1). |
+| v1.4 | 10 décembre 2026 | Validé avec le [modèle de données](05-modele-de-donnees.md) : aperçu du §4 mis à jour. Plus de cache de recettes ni de traductions, interdit par les conditions de Spoonacular (§6, T1). |

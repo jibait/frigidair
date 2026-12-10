@@ -4,7 +4,7 @@
 |---|---|
 | Version | v1.4 |
 | Date | 10 décembre 2026 |
-| Statut | v1.4 à valider (v1.3 validée) |
+| Statut | Validé |
 
 Ce document fixe **comment** l'appli est développée, testée et livrée. Il s'appuie sur le
 [cahier des charges](01-cahier-des-charges.md) et les [choix techniques](03-choix-techniques.md).
@@ -269,4 +269,4 @@ Elle est fusionnée quand le propriétaire l'a testée sur l'aperçu et l'a appr
 | v1.1 | 3 décembre 2026 | Initialisation du projet : scripts d'installation bloqués sauf autorisation, règle des exceptions à l'audit (§10). |
 | v1.2 | 3 décembre 2026 | Validé. GitHub Actions inutilisable (choix techniques, T6) : vérifications en local uniquement, par `pnpm verify` et un crochet Git secretlint (§6) ; PGlite pour les tests d'intégration (§7, §8) ; sauvegarde déclenchée par cron-job.org (§8) ; protection de `main` activable (§5). |
 | v1.3 | 10 décembre 2026 | Pipeline GitHub Actions supprimée, tests et vérifications en local uniquement (§6, choix du propriétaire) ; versions forcées de dépendances indirectes plutôt qu'exceptions à l'audit quand c'est sûr (§10). |
-| v1.4 | 10 décembre 2026 | À valider, avec le [modèle de données](05-modele-de-donnees.md) : plus de cache de recettes à tester (§7), interdit par les conditions de Spoonacular. |
+| v1.4 | 10 décembre 2026 | Validé avec le [modèle de données](05-modele-de-donnees.md) : plus de cache de recettes à tester (§7), interdit par les conditions de Spoonacular. |

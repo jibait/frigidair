@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Version | v1 |
+| Version | v1.1 |
 | Date | 10 décembre 2026 |
-| Statut | À valider |
+| Statut | Validé |
 
 Ce document décrit **ce que l'appli garde en base** pour toute la version 1 du
 [cahier des charges](01-cahier-des-charges.md) (CDC), et les règles qui protègent ces
@@ -12,7 +12,7 @@ données. Il détaille l'aperçu des [choix techniques](03-choix-techniques.md) 
 validé, il sert de référence au schéma écrit dans le code (`server/db/schema.ts`).
 
 Les noms de tables et de colonnes sont en anglais, en `snake_case`, d'après le glossaire
-des [bonnes pratiques](04-bonnes-pratiques.md) §3. Les décisions qui demandent un accord
+des [bonnes pratiques](04-bonnes-pratiques.md) §3. Les décisions prises avec le propriétaire
 sont regroupées au §6.
 
 ---
@@ -56,7 +56,7 @@ erDiagram
   households ||--o{ movements : ""
   households ||--o{ shelf_life_rules : ""
   households ||--o{ household_products : ""
-  households ||--o| last_actions : "Annuler"
+  households ||--o{ recent_actions : "Annuler"
   households ||--o{ household_recipes : ""
   locations ||--o{ lots : ""
   categories ||--o{ products : ""
@@ -71,7 +71,7 @@ En résumé :
 
 | Partagé entre tous les comptes | Propre à chaque foyer |
 |---|---|
-| `categories`, `products` (catalogue commun), `recipes` | `households`, `locations`, `lots`, `movements`, `shelf_life_rules`, `household_products`, `last_actions`, `household_recipes` |
+| `categories`, `products` (catalogue commun), `recipes` | `households`, `locations`, `lots`, `movements`, `shelf_life_rules`, `household_products`, `recent_actions`, `household_recipes` |
 
 ## 3. Tables
 
@@ -218,18 +218,20 @@ l'ajout suivant.
 
 Les statistiques par catégorie (F9.2) passent par la fiche du produit.
 
-**`last_actions`** : la dernière action de chaque foyer sur le stock, pour « Annuler »
-(CDC F11). Une seule ligne par foyer, remplacée à chaque action (§4.4).
+**`recent_actions`** : les **5 dernières actions** de chaque foyer sur le stock, pour
+« Annuler » (CDC F11). À chaque nouvelle action, celles qui dépassent les 5 plus récentes
+sont supprimées (§4.4).
 
 | Colonne | Type | Règle |
 |---|---|---|
-| `household_id` | uuid | Clé : une ligne au plus par foyer. |
-| `id` | uuid | Identifiant de l'action, que le bandeau « Annuler » renvoie. |
-| `user_id` | uuid | Qui a fait l'action. |
+| `id` | uuid | Identifiant de l'action, que le bouton « Annuler » renvoie. |
+| `household_id` | uuid | |
+| `user_id` | uuid | Qui a fait l'action. Vidé si le compte est supprimé. |
 | `kind` | `add`, `withdraw`, `open`, `move`, `edit` ou `cook` | Ajout, retrait, ouverture, déplacement, modification, « J'ai cuisiné ». |
 | `lots_before` | JSON | Pour chaque lot touché, son contenu avant l'action, ou rien s'il a été créé par l'action. |
-| `lots_after` | JSON | Pour chaque lot touché, l'heure de sa modification par l'action, ou rien si l'action l'a supprimé. |
+| `lots_after` | JSON | Pour chaque lot touché, son contenu après l'action, ou rien si l'action l'a supprimé. Permet de vérifier, avant d'annuler, que le lot n'a pas changé depuis. |
 | `movement_ids` | liste d'uuid | Mouvements créés par l'action. |
+| `created_at` | horodatage | Moment de l'action : ordre de la liste des dernières actions. |
 
 ### 3.6 Notifications
 
@@ -308,21 +310,34 @@ date effective) : il reste juste même après la suppression du lot.
 
 - **Enregistrement** : chaque action sur le stock (ajout, retrait, ouverture,
   déplacement, modification, « J'ai cuisiné ») enregistre, dans la même transaction,
-  l'état d'avant des lots touchés et les mouvements créés. Cet enregistrement remplace
-  la ligne précédente du foyer dans `last_actions`.
+  l'état d'avant des lots touchés et les mouvements créés. Elle ajoute une ligne à
+  `recent_actions`, puis supprime celles du foyer au-delà des 5 plus récentes.
+- **Sans limite de temps** : une action reste annulable tant qu'elle fait partie des 5
+  dernières du foyer. Le bandeau affiché juste après l'action (F11.1) n'est qu'un
+  raccourci : les 5 actions restent proposées dans la liste des dernières actions.
+- **Pour tout le foyer** : n'importe quel membre peut annuler l'une des 5 dernières
+  actions du foyer, quel que soit le membre qui l'a faite.
 - **Conditions pour annuler** :
-  - l'action est toujours la dernière du foyer ;
-  - elle date de moins de 10 minutes ;
-  - les lots touchés n'ont pas changé depuis. Ce peut être le cas si un autre appareil
-    du foyer a agi entre-temps.
+  - l'action fait toujours partie des 5 dernières du foyer ;
+  - les lots qu'elle a touchés n'ont pas changé depuis : chacun est encore tel que
+    l'action l'a laissé (`lots_after`), et un lot qu'elle a supprimé n'a pas été
+    remplacé par un lot identique. La date effective n'entre pas dans la comparaison :
+    elle change aussi quand le foyer modifie ses durées de conservation.
+- **Ordre** : annuler les actions de la plus récente à la plus ancienne est donc
+  toujours possible. Une action plus ancienne peut aussi être annulée seule, si les
+  actions suivantes ont touché d'autres lots. Sinon, l'appli demande d'annuler d'abord
+  les plus récentes : rétablir un lot modifié depuis effacerait ces modifications.
 - **Ce que fait l'annulation**, en une transaction :
   1. elle supprime les lots créés par l'action ;
   2. elle rétablit les autres tels qu'ils étaient, y compris un lot supprimé par un
-     retrait ;
-  3. elle supprime les mouvements créés, qui sortent ainsi des statistiques (F11.2).
+     retrait, et recalcule leur date effective avec les durées en vigueur ;
+  3. elle supprime les mouvements créés, qui sortent ainsi des statistiques (F11.2) ;
+  4. elle retire l'action de la liste.
 - « J'ai cuisiné » s'annule d'un bloc, comme le demande F10.5.
-- Si l'annulation n'est plus possible, l'appli le dit (« Le stock a changé depuis ») et
-  ne touche à rien.
+- Si l'annulation n'est pas possible, l'appli dit pourquoi et ne touche à rien.
+- **Migrations** : les actions enregistrées gardent une copie des lots. Une migration qui
+  change la forme de la table `lots` doit donc aussi convertir ces copies, ou vider
+  `recent_actions` : les actions en cours ne seraient alors plus annulables.
 
 ### 4.5 Notifications (CDC F7.6)
 
@@ -338,7 +353,7 @@ date effective) : il reste juste même après la suppression du lot.
 
 - Le compte, ses sessions et ses abonnements aux notifications sont supprimés.
 - Le foyer, s'il n'a plus de membre, est supprimé avec tout son contenu : emplacements,
-  lots, mouvements, réglages, habitudes, dernière action, recettes vues.
+  lots, mouvements, réglages, habitudes, dernières actions, recettes vues.
 - Les fiches que le compte a créées dans le catalogue commun restent, puisqu'elles
   appartiennent au catalogue (glossaire du CDC), mais elles ne sont plus reliées à lui.
 - Les sauvegardes chiffrées de la base (bonnes pratiques §8) contiennent encore ces
@@ -389,9 +404,10 @@ les données, CC BY-SA pour les photos). La colonne `source` permet d'afficher l
 | `lots` | `household_id`, `product_id` | Lot le plus proche de sa date au scan « Retirer » (F12.3) |
 | `lots` | Colonnes de fusion, unique (§4.2) | Fusion des lots identiques (F4.3) |
 | `movements` | `household_id`, `occurred_on` | Statistiques par mois (F9.1) |
+| `recent_actions` | `household_id`, `created_at` | Liste des dernières actions, suppression au-delà de 5 (F11) |
 | `household_members` | `user_id`, unique | Retrouver le foyer d'une session |
 
-## 6. Décisions à valider
+## 6. Décisions
 
 | # | Décision | Ce qui change par rapport aux documents validés |
 |---|---|---|
@@ -400,7 +416,7 @@ les données, CC BY-SA pour les photos). La colonne `source` permet d'afficher l
 | D3 | Un lot disparaît quand sa quantité tombe à 0 ; les mouvements se suffisent à eux-mêmes (§4.3). | Précise l'aperçu. |
 | D4 | La fusion des lots identiques est garantie par la base, par un index unique (§4.2). | Précise l'aperçu. |
 | D5 | La date effective est enregistrée sur le lot et recalculée à chaque changement, y compris des durées du foyer (§4.1). | Précise F6.4. |
-| D6 | « Annuler » porte sur la dernière action du foyer, pendant 10 minutes, et refuse si le stock a changé depuis (§4.4). | Remplace `action_log` par `last_actions` : on ne garde que la dernière action. |
+| D6 | « Annuler » porte sur les **5 dernières actions** du foyer, **sans limite de temps** ; une action ne s'annule que si les lots qu'elle a touchés n'ont pas changé depuis (§4.4). | Remplace `action_log` par `recent_actions`, limitée à 5 actions par foyer. CDC : F11.3 ajoutée. |
 | D7 | **Restes maison** : une fiche commune « Reste maison » ; le nom libre (« lasagnes ») est enregistré sur le lot et reste propre au foyer. | Évite que des noms personnels entrent dans le catalogue commun. |
 | D8 | Ordre des durées : fiche produit, puis réglage du foyer, puis catégorie. Les libellés des catégories sont dans `fr.json`. | Précise F6.1 et F6.2. |
 | D9 | **Quantités en unités seulement** en V1 (CDC Q2). Ajouter plus tard des poids ou des volumes resterait possible sans casser l'existant. | Tranche Q2 (CDC v2.3). |
@@ -419,3 +435,4 @@ les données, CC BY-SA pour les photos). La colonne `source` permet d'afficher l
 | Version | Date | Changements |
 |---|---|---|
 | v1 | 10 décembre 2026 | Première rédaction, avant la PR de la base de données. |
+| v1.1 | 10 décembre 2026 | Validé. « Annuler » : les 5 dernières actions restent annulables, sans limite de temps (D6, choix du propriétaire). |
