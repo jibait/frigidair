@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | v1.4 |
+| Version | v1.5 |
 | Date | 10 décembre 2026 |
 | Statut | Validé |
 
@@ -13,11 +13,11 @@ Ce document fixe **comment** l'appli est développée, testée et livrée. Il s'
 
 ## 1. Rôles
 
-- **Claude** écrit le code, les tests et la documentation. Chaque fonctionnalité fait
-  l'objet d'une branche et d'une demande de fusion (pull request, « PR »). Claude
-  fusionne lui-même les PR de documentation et de maintenance (§5).
-- **Le propriétaire du projet** teste chaque fonctionnalité sur son adresse d'aperçu et
-  donne son accord avant la mise en production. Il ne relit pas le code au quotidien,
+- **Claude** écrit le code, les tests et la documentation. Chaque sujet fait l'objet
+  d'une branche et d'une demande de fusion (pull request, « PR ») vers la branche de
+  développement `dev`, que Claude fusionne dès que les vérifications passent (§5).
+- **Le propriétaire du projet** teste les nouveautés sur l'adresse d'aperçu de `dev` et
+  décide de la mise en production, en fusionnant `dev` dans `main` (§5). Il ne relit pas le code au quotidien,
   mais doit pouvoir s'y plonger si quelque chose tourne mal : **le code est écrit pour
   être compris par un développeur expérimenté qui ne l'a pas écrit**.
 - **Les vérifications automatiques** (§6) sont le premier garde-fou : une PR dont une
@@ -121,30 +121,32 @@ Documentation tenue à jour :
 
 ## 5. Git et flux de livraison
 
-- **`main` est protégée** : toujours déployable, mise en production automatiquement par
-  Vercel. Aucun envoi direct : uniquement des fusions de PR, vérifications au vert. Une
-  règle de protection de branche GitHub l'impose (PR obligatoire), possible maintenant
-  que le dépôt est public.
-- **Une branche par sujet** : `feat/barcode-scan`, `fix/thawed-expiry`, `docs/…`, `chore/…`.
+- **Deux branches permanentes** :
+  - **`main`**, la production, mise en ligne automatiquement par Vercel. Elle ne reçoit
+    que la PR `dev` → `main`, fusionnée par le propriétaire. Une règle de protection de
+    branche GitHub peut l'imposer (PR obligatoire).
+  - **`dev`**, la branche de développement, où arrive tout le travail. Son aperçu Vercel
+    a une adresse fixe : c'est là que le propriétaire teste.
+- **Une branche courte par sujet**, partie de `dev` : `feat/barcode-scan`,
+  `fix/thawed-expiry`, `docs/…`, `chore/…`. Aucun envoi direct sur `dev` ni sur `main`.
 - **Commits** au format Conventional Commits, en anglais, petits et cohérents :
   `feat(stock): split lot when opening part of it`.
-- **PR courte** (idéalement moins de 400 lignes modifiées). Description **en français**,
+- **PR courte vers `dev`** (idéalement moins de 400 lignes modifiées). Description **en français**,
   écrite pour le propriétaire :
   - ce qui change pour l'utilisateur et les exigences couvertes (F4.5…) ;
   - **comment tester sur l'aperçu**, étape par étape ;
   - captures d'écran, risques, points d'attention.
 - **Relecture** : Claude relit sa propre PR (revue de code automatisée) avant de la
-  proposer, puis le propriétaire teste sur l'aperçu et donne son accord.
-- **Aperçu** : chaque PR a son adresse Vercel et, si possible, sa propre branche de base
-  Neon avec des données de test (intégration Neon de Vercel, à confirmer à la mise en place).
-- **Fusion** en « squash » : un commit par fonctionnalité sur `main`.
-- **Qui fusionne** :
-  - **le propriétaire**, pour toute PR qui change l'appli, après l'avoir testée sur
-    l'aperçu ;
-  - **Claude**, sans attendre, pour les PR de documentation (`docs/…`) et de maintenance
-    (`chore/…`, mises à jour mineures et correctives de Dependabot), dès que
-    `pnpm verify` passe. Une mise à jour majeure d'une dépendance peut changer l'appli :
-    elle attend le test du propriétaire.
+  fusionner.
+- **Fusion dans `dev`** : par Claude, en « squash » (un commit par sujet), dès que
+  `pnpm verify` passe. La branche du sujet est ensuite supprimée.
+- **Mise en production** : Claude tient à jour une PR `dev` → `main` qui liste les sujets
+  en attente et comment les tester. Le propriétaire les teste sur l'aperçu de `dev`, puis
+  fusionne cette PR :
+  - par un **commit de fusion** (« Create a merge commit »), jamais en « squash » : sinon
+    `dev` et `main` n'auraient plus la même histoire, et la PR suivante serait en
+    conflit ;
+  - sans supprimer la branche `dev` ensuite.
 - **Versions** : un tag à chaque étape marquante (`v0.1.0` pour le stock, etc.), avec des
   notes de version en français.
 
@@ -206,7 +208,8 @@ Règles :
 |---|---|---|
 | Local | PostgreSQL dans Docker, ou PGlite (choix fait dans la PR de la base de données) | `pnpm dev` |
 | Tests | PGlite, base en mémoire recréée à chaque test, migrations appliquées | Sur le poste (`pnpm verify`) |
-| Aperçu | Branche Neon dédiée à la PR | Vercel, automatique pour chaque PR |
+| Aperçu de `dev` | Branche Neon `dev`, gardée d'une version à l'autre | Vercel, automatique à chaque fusion dans `dev` ; adresse fixe, celle où teste le propriétaire |
+| Aperçu d'une PR | Branche Neon dédiée à la PR, si possible (intégration Neon de Vercel, à confirmer à la mise en place) | Vercel, automatique pour chaque PR, pour tester un sujet seul |
 | Production | Branche principale de Neon | Vercel, automatique à la fusion dans `main` |
 
 - Le schéma est décrit dans `server/db/schema.ts` ; les **migrations** sont générées par
@@ -234,9 +237,10 @@ Règles :
 ## 10. Dépendances
 
 - Fichier de verrouillage commité, versions exactes.
-- **Mises à jour** proposées chaque semaine par Dependabot, regroupées. Comme toute PR,
-  elles ne sont fusionnées qu'après `pnpm verify` sur le poste : par Claude pour les
-  versions mineures et correctives, par le propriétaire pour les versions majeures (§5). Avec GitHub Actions
+- **Mises à jour** proposées chaque semaine par Dependabot, regroupées, vers `dev`. Comme
+  toute PR, elles ne sont fusionnées qu'après `pnpm verify` sur le poste. Une mise à jour
+  majeure peut changer l'appli : la PR `dev` → `main` la signale, pour que le propriétaire
+  la teste. Avec GitHub Actions
   désactivé sur le dépôt, Dependabot passe par sa propre application GitHub.
 - **Délai de prudence** : une nouvelle version d'une dépendance n'est adoptée qu'une
   semaine après sa publication (réglage `minimumReleaseAge` de pnpm), pour se protéger
@@ -268,9 +272,8 @@ Une PR n'est proposée que si :
 - [ ] la documentation est à jour (README, fiche de décision si besoin) ;
 - [ ] la description explique comment tester sur l'aperçu.
 
-Une PR qui change l'appli est fusionnée quand le propriétaire l'a testée sur l'aperçu et
-l'a approuvée. Une PR de documentation ou de maintenance est fusionnée par Claude dès que
-`pnpm verify` passe (§5).
+Elle est alors fusionnée dans `dev`. Elle arrive en production quand le propriétaire,
+après l'avoir testée sur l'aperçu de `dev`, fusionne la PR `dev` → `main` (§5).
 
 ## 12. Historique
 
@@ -281,3 +284,4 @@ l'a approuvée. Une PR de documentation ou de maintenance est fusionnée par Cla
 | v1.2 | 3 décembre 2026 | Validé. GitHub Actions inutilisable (choix techniques, T6) : vérifications en local uniquement, par `pnpm verify` et un crochet Git secretlint (§6) ; PGlite pour les tests d'intégration (§7, §8) ; sauvegarde déclenchée par cron-job.org (§8) ; protection de `main` activable (§5). |
 | v1.3 | 10 décembre 2026 | Pipeline GitHub Actions supprimée, tests et vérifications en local uniquement (§6, choix du propriétaire) ; versions forcées de dépendances indirectes plutôt qu'exceptions à l'audit quand c'est sûr (§10). |
 | v1.4 | 10 décembre 2026 | Validé avec le [modèle de données](05-modele-de-donnees.md) : plus de cache de recettes à tester (§7), interdit par les conditions de Spoonacular. Claude fusionne lui-même les PR de documentation et de maintenance, dès que `pnpm verify` passe (§1, §5, §10, §11 ; choix du propriétaire). |
+| v1.5 | 10 décembre 2026 | Branche de développement `dev` (choix du propriétaire) : chaque sujet passe par une PR vers `dev`, fusionnée par Claude dès que `pnpm verify` passe ; le propriétaire teste sur l'aperçu de `dev` et met en production en fusionnant `dev` dans `main` (§1, §5, §8, §10, §11). |
