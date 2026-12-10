@@ -5,8 +5,8 @@ import withNuxt from './.nuxt/eslint.config.mjs'
  * Architecture boundaries (docs/04-bonnes-pratiques.md §2).
  *
  * Each layer may only depend on the layers below it. Breaking a boundary fails
- * `pnpm lint`, and therefore CI, so the separation of concerns cannot erode
- * silently over time.
+ * `pnpm lint`, and therefore `pnpm verify`, so the separation of concerns
+ * cannot erode silently over time.
  */
 const DATABASE = ['drizzle-orm', 'drizzle-orm/*']
 

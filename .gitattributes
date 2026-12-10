@@ -1,5 +1,5 @@
 # Normalize line endings: LF in the repository and in the working copy,
-# so files are identical on Windows, in CI (Linux) and on Vercel.
+# so files are identical on Windows and on Vercel (Linux).
 * text=auto eol=lf
 
 # Binary files

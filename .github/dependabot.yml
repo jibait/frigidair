@@ -1,4 +1,5 @@
-# Weekly dependency updates, as pull requests that go through CI like any other.
+# Weekly dependency updates, as pull requests checked locally (`pnpm verify`)
+# like any other.
 # Policy: docs/04-bonnes-pratiques.md §10.
 version: 2
 updates:

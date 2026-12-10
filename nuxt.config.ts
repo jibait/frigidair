@@ -15,8 +15,8 @@ export default defineNuxtConfig({
 
   typescript: {
     strict: true,
-    // Type checking runs as its own step (`pnpm typecheck`, and in CI) rather
-    // than slowing down every dev-server reload.
+    // Type checking runs as its own step (`pnpm typecheck`, part of
+    // `pnpm verify`) rather than slowing down every dev-server reload.
     typeCheck: false,
     // Nuxt only type-checks app/, server/, shared/ and its own config: add the
     // tests and the Vitest config, which run in Node like the Nuxt config.
