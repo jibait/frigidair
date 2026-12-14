@@ -26,8 +26,8 @@
     "verify": "pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm secrets && pnpm audit:prod && pnpm build"
   },
   "dependencies": {
-    "@fontsource/nunito": "5.3.0",
-    "@iconify-json/lucide": "1.2.163",
+    "@fontsource/nunito": "5.3.1",
+    "@iconify-json/lucide": "1.2.164",
     "@nuxt/ui": "4.13.1",
     "@nuxtjs/i18n": "10.8.0",
     "nuxt": "4.7.1",
@@ -43,6 +43,6 @@
     "secretlint": "14.1.0",
     "typescript": "6.0.3",
     "vitest": "5.1.2",
-    "vue-tsc": "3.3.14"
+    "vue-tsc": "3.4.1"
   }
 }
